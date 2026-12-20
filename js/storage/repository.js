@@ -385,25 +385,26 @@ export async function getAudio(audioId) {
   return audioId ? db.get('audio', audioId) : undefined;
 }
 
-/** Recordings older than `days` days (0 = all) */
-async function recordingsOlderThan(days) {
+/** Recordings older than `days` days (0 = all), optionally only those `allowed(audio)` */
+async function recordingsOlderThan(days, allowed = () => true) {
   const cutoff = now().getTime() - days * 86400000;
-  return (await db.getAll('audio')).filter((a) => days === 0 || a.created_ms < cutoff);
+  return (await db.getAll('audio')).filter((a) => (days === 0 || a.created_ms < cutoff) && allowed(a));
 }
 
 /** How many recordings are kept on this device, and their size: { count, bytes } */
-export async function recordingStats(days = 0) {
-  const list = await recordingsOlderThan(days);
+export async function recordingStats(days = 0, allowed = undefined) {
+  const list = await recordingsOlderThan(days, allowed);
   return { count: list.length, bytes: list.reduce((s, a) => s + (a.size || 0), 0) };
 }
 
 /**
  * Remove recordings older than `days` days (0 = all) from this device.
+ * `allowed(audio)` limits it (e.g. only recordings already backed up).
  * The notes and their text are kept (marked audio_deleted).
  * Returns { count, bytes } removed.
  */
-export async function deleteRecordingsOlderThan(days) {
-  const list = await recordingsOlderThan(days);
+export async function deleteRecordingsOlderThan(days, allowed = undefined) {
+  const list = await recordingsOlderThan(days, allowed);
   for (const a of list) {
     await db.remove('audio', a.id);
     const n = await db.get('notes', a.note_id);

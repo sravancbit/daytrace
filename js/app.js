@@ -14,6 +14,7 @@
 
 import { configureDb } from './storage/db.js';
 import { setClock } from './logic/time.js';
+import { startAutoBackup } from './backup/backup.js';
 import * as logScreen from './screens/log-screen.js';
 import * as calendarScreen from './screens/calendar-screen.js';
 import * as settingsScreen from './screens/settings-screen.js';
@@ -72,6 +73,9 @@ function showScreen() {
 
 window.addEventListener('hashchange', showScreen);
 showScreen();
+
+// Google Drive backup: runs after changes, on start, online and reopen (Step 3c)
+startAutoBackup();
 
 // Tells js/boot-check.js that startup succeeded
 document.body.setAttribute('data-app-started', '');

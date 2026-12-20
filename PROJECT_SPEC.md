@@ -182,6 +182,27 @@ Two kinds of questions:
 - **Format: Google Sheet "DayTrace data"** (tabs: Entries, Answers, Voice notes; one row per answer) **plus Drive folder "DayTrace/audio"** for recordings.
 - App saves on device first, syncs immediately in the background, retries automatically when offline.
 - Sync code sits behind a swappable "backup provider" layer.
+- Owner briefly considered in-app Google sign-in, then **reconfirmed the Apps Script method** for Step 3c.
+- Target: the owner's existing Drive folder **"daytrace"** (its folder ID goes only into the Apps Script in the owner's account, never into this public repo).
+
+### Step 3c decisions (owner)
+1. Setup: owner pastes the provided Apps Script once; web app accepts requests from anyone but ignores any without the shared password.
+2. **Drive layout is date-wise** (names double as metadata):
+   ```
+   daytrace/
+     DayTrace data            (Google Sheet, all days: Entries, Answers, Voice notes)
+     2026/2026-12/2026-12-20/
+       2026-12-20_day-log.json                      (that day's answers + notes, rewritten on every change)
+       2026-12-20_08-15-32_voice-note_a1b2c3.m4a    (date_time_type_id; Drive description = the note's text)
+   ```
+   Year › Month › Day folders; one master sheet for analysis plus a readable day file per day folder;
+   recording names `date_time_voice-note_id` (hyphens, no ':'); the note's text is set as the file's Drive description (searchable).
+3. Sheet: one row per record, ids + readable labels; edits update the same row; deletes fill a "deleted" column (row kept).
+4. First connect backs up everything already on the phone.
+5. Each recording is its own file. Deleting old recordings on the phone never touches Drive copies, and the phone refuses to delete a recording not yet backed up.
+6. Backup runs while the app is open (iPhone has no background running for web apps); anything pending goes next time it opens.
+7. Settings shows "Last backed up … · N waiting" + "Back up now"; the Log screen warns only if backup has failed for more than a day.
+8. Restore from Drive: not in 3c (later Settings/export step).
 - ⚠️ **REVISIT LATER (owner request):** Apps Script is per-user. When real login / multi-user arrives, replace it with in-app Google sign-in or a proper backend.
 
 ## Testing targets

@@ -360,11 +360,15 @@ export const STEP3B_TESTS = [
         at('2026-12-19T09:00');
         await repo.saveNote({ text: 'new', source: 'dictation', audio: { blob: new Blob(['56']), durationSec: 1 } });
       });
+      // Both recordings count as backed up (Step 3c: only backed-up ones may be deleted)
+      await withRepo('2026-12-20T09:00', async () => {
+        for (const a of await db.getAll('audio')) await db.put('backup', { key: `audio:${a.id}`, fileId: 'f' });
+      });
       await loadApp('#settings', { now: '2026-12-20T10:00', fresh: false });
       await waitFor(() => $('.rec-stats'), 'stats');
       assert($('.rec-stats').textContent.includes('2'), $('.rec-stats').textContent);
       $('[data-action="cleanup-choose"][data-days="30"]').click(); await sleep(200);
-      assert($('.confirm-box').textContent.includes('Delete 1 recording'), $('.confirm-box').textContent);
+      assert($('.confirm-box').textContent.includes('Delete 1 backed-up recording'), $('.confirm-box').textContent);
       await act('cleanup-confirm', null, 300);
       assert($('.notice').textContent.includes('Deleted 1 recording'), $('.notice').textContent);
       assert($('.rec-stats').textContent.includes(': 1'), $('.rec-stats').textContent);

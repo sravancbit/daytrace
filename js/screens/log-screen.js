@@ -30,6 +30,7 @@ import { startRecording, canRecord } from '../speech/voice-recorder.js';
 import { renderRecording, renderNoteEditor, makeAutosave, clockSecs } from '../ui/note-view.js';
 import { togglePlay, stopPlaying, isPlaying } from '../ui/audio-player.js';
 import { APP_CONFIG } from '../config/app-config.js';
+import { failingTooLong } from '../backup/backup.js';
 
 // The 5 repeatable questions "Answer again" asks (shown so it's clear)
 const AGAIN_SUMMARY = 'tasks, focus, mood, physical, appetite';
@@ -61,6 +62,7 @@ export function render(container) {
     pendingTime: intent.time || null, // time chosen for the next check-in (Date)
     picker: null,          // time picker selection
     answers: [], entries: [], notes: [], activeEntry: null, error: null,
+    backupFailingSince: null, // set when Google Drive backup has failed for over a day
     // voice notes
     rec: null, recText: '', recSecs: 0, // the recording in progress
     noteId: null, note: null, noteConfirm: false, noteMessage: '', noteReturn: 'round',
@@ -102,6 +104,7 @@ async function reload() {
   S.notes = notes;
   S.activeEntry = await repo.getActiveEntry();
   if (S.noteId) S.note = await repo.getNote(S.noteId);
+  S.backupFailingSince = await failingTooLong();
 }
 
 /** Called by app.js when another tab is opened: finish what is in progress */
@@ -496,7 +499,9 @@ function draw() {
   else if (S.view === 'all') body = drawAll();
   else if (S.view === 'time') body = renderTimePicker(S.picker, today);
 
-  root.innerHTML = `<div class="log-screen" data-view="${S.view}">${header}${error}${body}</div>`;
+  const backupWarn = S.backupFailingSince && S.view !== 'voice' ? `<div class="backup-warn">Backup to Google Drive hasn't worked since ${esc(shortDate(dayKey(new Date(S.backupFailingSince))))}.
+    <a href="#settings">Check Settings</a></div>` : '';
+  root.innerHTML = `<div class="log-screen" data-view="${S.view}">${header}${backupWarn}${error}${body}</div>`;
 }
 
 /** One question plus its visible follow-ups */

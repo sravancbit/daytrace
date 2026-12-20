@@ -258,6 +258,20 @@ a.btn { display: inline-flex; align-items: center; color: inherit; text-decorati
 .card-actions .card-edit { margin-top: 0; }
 .notice { background: var(--accent-soft); border-radius: var(--radius); padding: 10px 12px; font-size: 15px; }
 
+/* ---- Backup ---- */
+.backup-warn {
+  background: var(--concern-soft); color: var(--concern); border-radius: var(--radius);
+  padding: 10px 12px; margin-bottom: 14px; font-size: 15px;
+}
+.backup-warn a { color: inherit; font-weight: 600; }
+.backup-state { margin: 0 0 12px; }
+.warn-text { color: var(--concern); }
+.setup-steps { padding-left: 22px; margin: 8px 0 14px; }
+.setup-steps li { margin-bottom: 14px; }
+.setup-steps .key-row, .setup-steps .text-input { margin-top: 6px; }
+.setup-steps > li > .text-input { width: 100%; box-sizing: border-box; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+
 /* ---- Settings ---- */
 .rec-stats { margin: 0 0 10px; }
 .confirm-box { border: 1px solid var(--danger); border-radius: var(--radius); padding: 12px; }

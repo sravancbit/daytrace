@@ -17,6 +17,7 @@ import { STEP3_STORAGE_TESTS } from './step3-storage.tests.js';
 import { STEP3_UI_TESTS } from './step3-ui.tests.js';
 import { STEP6_TESTS } from './step6-calendar.tests.js';
 import { STEP3B_TESTS } from './step3b-voice.tests.js';
+import { STEP3C_TESTS } from './step3c-backup.tests.js';
 
 // ---------- Step 2 tests --------------------------------------------------
 
@@ -232,6 +233,8 @@ const STEP2_TESTS = [
         '../js/logic/time.js', '../js/logic/questions.js', '../js/ui/question-view.js', '../js/ui/time-picker.js',
         '../js/logic/day-view.js', '../js/ui/timeline-view.js', '../js/navigation.js',
         '../js/speech/voice-recorder.js', '../js/ui/note-view.js', '../js/ui/audio-player.js', '../check.html',
+        '../js/backup/backup.js', '../js/backup/apps-script-provider.js', '../js/backup/rows.js', '../js/backup/password.js',
+        '../apps-script/Code.gs', '../apps-script/SETUP.md',
         '../manifest.json', '../icons/icon-180.png'];
       for (const f of files) await fetchOk(f);
     },
@@ -343,6 +346,7 @@ const TESTS = [
   ...STEP3_UI_TESTS.map((t) => ({ ...t, name: `[3a screen] ${t.name}` })),
   ...STEP6_TESTS.map((t) => ({ ...t, name: `[6 calendar] ${t.name}` })),
   ...STEP3B_TESTS.map((t) => ({ ...t, name: `[3b voice] ${t.name}` })),
+  ...STEP3C_TESTS.map((t) => ({ ...t, name: `[3c backup] ${t.name}` })),
 ];
 
 async function runAll() {

@@ -10,12 +10,16 @@
      meta     — small settings, e.g. user_id      (key/value)
      notes    — voice / typed notes               (indexed by day)   [v2]
      audio    — raw recordings (Blob), one per note                  [v2]
+     backup   — what has been backed up already (key/value)          [v3]
+
+   onWrite(fn): fn(storeName) is called after every change, so the
+   backup (js/backup/) can send it to Google Drive.
 
    Tests use a separate database (configureDb('daytrace-test')) so they
    never touch real data.
    ========================================================================= */
 
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let dbName = 'daytrace';
 let dbPromise = null;
 
@@ -64,6 +68,10 @@ function open() {
           db.createObjectStore('audio', { keyPath: 'id' });
         }
       }
+      // Version 3 (Step 3c): backup bookkeeping
+      if (oldVersion < 3 && !db.objectStoreNames.contains('backup')) {
+        db.createObjectStore('backup', { keyPath: 'key' });
+      }
     };
     dbPromise = done(request);
   }
@@ -75,9 +83,26 @@ async function store(name, mode = 'readonly') {
   return db.transaction(name, mode).objectStore(name);
 }
 
+// ---------- change listeners ----------------------------------------------
+
+const writeListeners = [];
+
+/** Call fn(storeName) after every change to the database */
+export function onWrite(fn) {
+  writeListeners.push(fn);
+}
+
+function changed(storeName) {
+  for (const fn of writeListeners) {
+    try { fn(storeName); } catch (e) { console.error(e); }
+  }
+}
+
 /** Insert or replace a record */
 export async function put(storeName, record) {
-  return done((await store(storeName, 'readwrite')).put(record));
+  const result = await done((await store(storeName, 'readwrite')).put(record));
+  changed(storeName);
+  return result;
 }
 
 /** Get one record by its key */
@@ -95,9 +120,18 @@ export async function getAll(storeName) {
   return done((await store(storeName)).getAll());
 }
 
-/** Remove a record for good (used only for raw recordings) */
+/** Empty a whole store (used for backup bookkeeping when disconnecting) */
+export async function clear(storeName) {
+  const result = await done((await store(storeName, 'readwrite')).clear());
+  changed(storeName);
+  return result;
+}
+
+/** Remove a record for good (raw recordings, backup bookkeeping) */
 export async function remove(storeName, key) {
-  return done((await store(storeName, 'readwrite')).delete(key));
+  const result = await done((await store(storeName, 'readwrite')).delete(key));
+  changed(storeName);
+  return result;
 }
 
 /** Close the connection (tests use this before deleting the database) */
