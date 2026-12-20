@@ -51,6 +51,9 @@ export function renderQuestion(unit, opts = {}) {
         ${expanded ? 'Hide other hours' : 'Show other hours'}</button>
       ${unit.options.map((o) => chip(unit, o.id, o.label, value)).join('')}
     </div>`;
+  } else if (unit.type === 'single' && unit.options.length <= 3) {
+    // Short scales (e.g. Less / Usual / More) as one even row of tiles
+    body += `<div class="tiles tiles-3">${unit.options.map((o) => chip(unit, o.id, o.label, value, 'tile')).join('')}</div>`;
   } else {
     body += `<div class="chips">${unit.options.map((o) => chip(unit, o.id, o.label, value)).join('')}`;
     if (unit.type === 'multi') {
