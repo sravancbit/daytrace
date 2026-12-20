@@ -26,7 +26,15 @@ These folders are added in later steps: `js/storage/` (saving logs on device) an
 ## Editing
 There are no build tools. Edit any file, including from the GitHub website or app on a phone, commit, and GitHub Pages republishes in about a minute.
 
-Running it locally needs any static web server (the JS modules don't load from a double-clicked file).
+Running it locally needs a web server (the JS modules don't load from a double-clicked file). On Windows, with no installs:
+```
+powershell -ExecutionPolicy Bypass -File tools\serve.ps1
+```
+Then open http://localhost:8080/
+
+## Tests
+Open **`/tests/`** in any browser: locally at http://localhost:8080/tests/ or live at https://sravancbit.github.io/daytrace/tests/.
+It runs every automated check and shows PASS/FAIL per test. The tests live in `tests/tests.js`; add new ones as features are built. Run them before and after every change.
 
 ## Rules for changing categories
 - Labels can be renamed any time.

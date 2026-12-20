@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DayTrace tests</title>
+  <style>
+    body { font: 14px/1.4 -apple-system, "Segoe UI", sans-serif; margin: 16px; }
+    #summary { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; vertical-align: top; }
+    .pass { color: #2e7d32; } .fail { color: #c62828; font-weight: 600; }
+    /* The app is loaded here at iPhone size so layout tests are realistic */
+    iframe { width: 390px; height: 844px; border: 1px solid #ccc; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <!--
+    DayTrace automated test runner.
+    Open /tests/ on the live site (or a local server) in any browser.
+    Results appear below; the page title becomes "PASS x/y" or "FAIL x/y".
+  -->
+  <div id="summary">Running…</div>
+  <table>
+    <thead><tr><th>#</th><th>Test</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody id="results"></tbody>
+  </table>
+  <iframe id="app" title="App under test"></iframe>
+  <script type="module" src="tests.js"></script>
+</body>
+</html>
