@@ -113,6 +113,16 @@ Step 3 is split: **3a** tap-based question flow saved on device · **3b** voice 
 - Skip / Not today styled as outlined buttons. (Done)
 - "Check in again" keeps asking the 5 anytime questions (starting tasks, focus, mood, physical, appetite); make this obvious on the button, and show "Answer skipped" as a smaller secondary option.
 
+## Question frequency (owner decision, replaces the per-check-in card layout below)
+Two kinds of questions:
+1. **Once a day** — answered once, can only be **edited**: Medication time, Sleep (+hours), Wear-off (+time), the 6 Autistic traits.
+   Shown together in one **"Daily" tile**. The time an answer was recorded is stored in the backend but NOT shown. Only an **Edit** option.
+2. **Repeatable** — can be answered several times a day with different answers: Starting tasks, Focus, Mood, Physical (+symptoms), Appetite.
+   Shown **one card per time they were answered**, with the time. Each card has **Edit**. A separate **Answer again** button adds a new set.
+- Each category has `frequency: 'daily' | 'repeatable'` in categories.js.
+- Editing/deleting/re-timing a repeatable card affects only its repeatable answers, never the once-a-day ones recorded at the same moment.
+- Collapsed tiles/cards still show concerns (adverse answers) first, with Show all.
+
 ## Step 6 (pulled forward, before 3b): Calendar + day timeline
 - Month grid to pick a day (dots on days with entries) + ‹ › arrows to step day by day.
 - Day view = timeline of check-ins with time. Two actions always visible: **Check in again** and **Update answers**.

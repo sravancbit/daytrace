@@ -177,16 +177,16 @@ export const STEP3_UI_TESTS = [
     },
   },
   {
-    name: 'All done screen: shows when evening questions start; Check in again asks 5 questions',
+    name: 'All done screen: shows when evening questions start; Answer again asks 5 questions',
     run: async () => {
       await loadApp();
       await answerScreen1();
       await answerScreen2();
       assertEq(view(), 'done', 'view');
       assert($('.done').textContent.includes('3 PM'), `hint should say 3 PM (7 AM + 8 h): "${$('.done').textContent.trim()}"`);
-      await act('again'); await settle();
-      assertEq(questionKeys(), ['starting_tasks', 'focus', 'mood', 'physical'], 'check-in again, screen 1');
-      assert($('.mode-note'), 'shows "New check-in"');
+      await act('answer-again'); await settle();
+      assertEq(questionKeys(), ['starting_tasks', 'focus', 'mood', 'physical'], 'answer again, screen 1');
+      assert($('.mode-note'), 'shows "Answering again"');
     },
   },
   {
@@ -217,14 +217,14 @@ export const STEP3_UI_TESTS = [
     },
   },
   {
-    name: 'Check in again saves NEW readings (timeline), not corrections',
+    name: 'Answer again saves NEW readings (timeline), not corrections',
     run: async () => {
       await loadApp();
       await tap('focus', 'scattered');
       await loadApp('', { fresh: false, now: '2026-12-20T15:00' });
       // finish the due questions quickly via Next, then check in again
       while (view() === 'round') { await act('next'); await settle(); }
-      await act('again'); await settle();
+      await act('answer-again'); await settle();
       await tap('focus', 'locked_in');
       const focus = (await liveAnswers()).filter((a) => a.category === 'focus' && a.status === 'answered');
       assertEq(focus.map((a) => a.value).sort(), ['locked_in', 'scattered'], 'two focus readings');

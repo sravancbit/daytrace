@@ -20,11 +20,11 @@ import {
 } from '../logic/questions.js';
 import { renderQuestion, decodeValue, esc } from '../ui/question-view.js';
 import { renderTimePicker } from '../ui/time-picker.js';
-import { renderTimeline } from '../ui/timeline-view.js';
-import { buildTimeline } from '../logic/day-view.js';
+import { renderDay } from '../ui/timeline-view.js';
+import { dailyTile, repeatableCards } from '../logic/day-view.js';
 import { navigate, takeIntent } from '../navigation.js';
 
-// The 5 questions "Check in again" asks (shown on the button so it's clear)
+// The 5 repeatable questions "Answer again" asks (shown so it's clear)
 const AGAIN_SUMMARY = 'tasks, focus, mood, physical, appetite';
 
 const ADVANCE_DELAY_MS = 350; // short pause so you see your tap before the next screen
@@ -299,6 +299,8 @@ function onClick(e) {
     case 'toggle-card':
       return run(() => { const id = el.dataset.entry; S.expandedCards.has(id) ? S.expandedCards.delete(id) : S.expandedCards.add(id); });
     case 'edit-entry': return navigate('calendar', { editEntry: el.dataset.entry });
+    case 'edit-daily': return navigate('calendar', { editDaily: true, day: S.day });
+    case 'answer-again': return run(startAgain);
     default:
   }
 }
@@ -378,7 +380,7 @@ function drawList(units, showSkip) {
 function drawRound() {
   const total = S.pages.length;
   return `
-    ${S.mode === 'again' ? '<p class="mode-note">New check-in</p>' : ''}
+    ${S.mode === 'again' ? '<p class="mode-note">Answering again</p>' : ''}
     ${drawList(currentPage(), true)}
     <nav class="pager" aria-label="Question screens">
       <button type="button" class="btn" data-action="back" ${S.pageIndex === 0 ? 'disabled' : ''}>‹ Back</button>
@@ -390,12 +392,10 @@ function drawRound() {
 function drawDone() {
   const sum = daySummary(S.day, S.answers, now());
   const waiting = sum.pendingDue + sum.skipped;
-  // Continue (unanswered questions) is the main action if there are any;
-  // otherwise "Check in again" is. Skipped questions are a smaller link.
+  // Continue (unanswered questions) is the main action if there are any.
+  // "Answer again" sits with the day's answers below. Skipped = small link.
   const continueBtn = sum.pendingDue
     ? `<button type="button" class="btn primary" data-action="continue">Continue (${waiting})</button>` : '';
-  const againBtn = `<button type="button" class="btn ${sum.pendingDue ? '' : 'primary'} again-btn" data-action="again">
-      Check in again<span class="btn-sub">${AGAIN_SUMMARY}</span></button>`;
   const skippedLink = !sum.pendingDue && sum.skipped
     ? `<button type="button" class="link-btn" data-action="continue">Answer skipped (${sum.skipped})</button>` : '';
   const later = sum.laterToday
@@ -409,13 +409,17 @@ function drawDone() {
       ${later}
       <div class="actions">
         ${continueBtn}
-        ${againBtn}
         ${skippedLink}
       </div>
     </div>
     ${back}
-    <h2 class="section-title">${esc(dayHeading(S.day, dayKey(now())))}'s check-ins</h2>
-    ${renderTimeline(buildTimeline(S.entries, S.answers), S.expandedCards)}`;
+    <h2 class="section-title">${esc(dayHeading(S.day, dayKey(now())))}</h2>
+    ${renderDay({
+      tile: dailyTile(S.answers),
+      cards: repeatableCards(S.entries, S.answers),
+      missing: null, // the questions above already cover what's missing
+    }, S.expandedCards)}
+    <p class="hint again-hint">Answer again asks: ${AGAIN_SUMMARY}.</p>`;
 }
 
 function drawAll() {

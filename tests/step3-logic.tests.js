@@ -111,7 +111,7 @@ export const STEP3_LOGIC_TESTS = [
     },
   },
   {
-    name: '"Check in again" asks the 5 anytime questions, even if answered',
+    name: '"Answer again" asks the 5 repeatable questions, even if answered',
     run: async () => {
       const a = MORNING_ANYTIME.map((k) => ans(k, 1));
       assertEq(keys(buildQueue(DAY, a, at('15:00'), 'again')), ['starting_tasks', 'focus', 'mood', 'physical', 'appetite'], 'queue');

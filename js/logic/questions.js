@@ -44,13 +44,14 @@ function buildUnits() {
         units.push({
           key: `${c.id}.${it.id}`, category: c.id, item: it.id, label: it.label,
           prompt: it.label, groupPrompt: c.question, type: 'single', options: it.options, when: c.when,
+          frequency: c.frequency,
         });
       }
       continue;
     }
     const unit = {
       key: c.id, category: c.id, item: null, label: c.label, prompt: c.question,
-      type: c.type, options: c.options || [], when: c.when,
+      type: c.type, options: c.options || [], when: c.when, frequency: c.frequency,
     };
     if (c.type === 'hour') unit.hours = hourList(HOUR_RANGES[c.id]);
     units.push(unit);
@@ -59,7 +60,7 @@ function buildUnits() {
       const f = c.followUp;
       const fu = {
         key: f.id, category: f.id, item: null, label: f.question, prompt: f.question,
-        type: f.type, options: f.options || [], when: c.when,
+        type: f.type, options: f.options || [], when: c.when, frequency: c.frequency,
         parentKey: c.id, showIf: FOLLOW_UP_RULES[f.id] || (() => true),
       };
       if (f.type === 'hour') fu.hours = hourList(HOUR_RANGES[f.id]);
@@ -79,6 +80,9 @@ export const topLevelUnits = () => UNITS.filter((u) => !u.parentKey);
 
 /** Follow-ups that belong to a question */
 export const followUpsOf = (key) => UNITS.filter((u) => u.parentKey === key);
+
+/** True for questions that can be answered several times a day */
+export const isRepeatable = (unit) => unit.frequency === 'repeatable';
 
 // ---------- state of a question on a day ----------------------------------
 
@@ -147,11 +151,11 @@ export function isDue(unit, day, nowDate, answers) {
  * Questions to ask now, in order.
  *   mode 'due':   unanswered questions first (in categories.js order), then
  *                 previously skipped ones LAST. "Not today" ones never.
- *   mode 'again': the anytime questions again, as new readings ("Check in again").
+ *   mode 'again': the repeatable questions again, as new readings ("Answer again").
  */
 export function buildQueue(day, answers, nowDate, mode = 'due') {
   const tops = topLevelUnits();
-  if (mode === 'again') return tops.filter((u) => u.when === 'anytime');
+  if (mode === 'again') return tops.filter(isRepeatable);
 
   const fresh = [], skipped = [];
   for (const u of tops) {

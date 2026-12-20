@@ -153,6 +153,61 @@ async function saveAnswerTo(entry, unit, value) {
   return answer;
 }
 
+/**
+ * Save a once-a-day answer from the Daily tile. It joins the active
+ * check-in if that is on the same day, else gets its own record time
+ * (stored, not shown): now for today, or that day at the current clock time.
+ */
+export async function recordDailyAnswer(unit, value, day) {
+  const active = await getActiveEntry();
+  if (active && active.day === day) return recordAnswer(unit, value);
+  const t = now();
+  const when = new Date(`${day}T00:00`);
+  when.setHours(t.getHours(), t.getMinutes(), t.getSeconds(), 0);
+  const entry = await createEntry(day === dayKey(t) ? null : when);
+  return saveAnswerTo(entry, unit, value);
+}
+
+/**
+ * Move some answers of a check-in to a NEW check-in at `date`
+ * (used to re-time a repeatable card without moving the once-a-day
+ * answers saved at the same moment). Returns the new entry.
+ */
+export async function moveAnswersToNewEntry(answerIds, date) {
+  const entry = await createEntry(date);
+  await endActiveEntry();
+  for (const id of answerIds) {
+    const a = await db.get('answers', id);
+    const oldEntryId = a.entry_id;
+    Object.assign(a, { entry_id: entry.id, day: entry.day, time: entry.time, updated_at: stamp() });
+    await db.put('answers', a);
+    await deleteEntryIfEmpty(oldEntryId);
+  }
+  return entry;
+}
+
+/** Remove several answers (soft delete); empty check-ins are removed too. */
+export async function removeAnswers(answerIds) {
+  const entryIds = new Set();
+  for (const id of answerIds) {
+    const a = await db.get('answers', id);
+    Object.assign(a, { deleted: true, updated_at: stamp() });
+    await db.put('answers', a);
+    if (a.entry_id) entryIds.add(a.entry_id);
+  }
+  for (const e of entryIds) await deleteEntryIfEmpty(e);
+}
+
+async function deleteEntryIfEmpty(entryId) {
+  const entry = await db.get('entries', entryId);
+  if (!entry || entry.deleted) return;
+  const left = (await db.getByDay('answers', entry.day)).filter((a) => a.entry_id === entryId && !a.deleted);
+  if (!left.length) {
+    Object.assign(entry, { deleted: true, updated_at: stamp() });
+    await db.put('entries', entry);
+  }
+}
+
 /** One check-in by id (or undefined) */
 export async function getEntry(entryId) {
   return db.get('entries', entryId);

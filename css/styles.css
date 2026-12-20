@@ -222,6 +222,10 @@ button { font: inherit; color: inherit; }
 .flag { margin-right: 4px; }
 .tl-more, .tl-ok { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
 .card-edit { margin-top: 10px; }
+.daily-tile { border-left: 4px solid var(--accent); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+.section-head .section-title { margin: 0; }
+.btn.small-primary { min-height: 40px; padding: 6px 16px; }
 .not-captured { margin-top: 24px; }
 
 .error-box {

@@ -14,6 +14,10 @@
                  'multi'   pick any number of options (tags)
                  'hour'    hour tiles (see js/config/app-config.js)
                  'group'   several sub-questions (see items)
+   - frequency 'daily'      answered once a day; afterwards only edited
+                            (shown together in the "Daily" tile)
+               'repeatable' can be answered several times a day
+                            ("Answer again"; one card per time answered)
    - when      When the question surfaces on the Log screen:
                  'morning'  first thing in the day
                  'anytime'  any time of day
@@ -43,6 +47,7 @@ export const CATEGORIES = [
   // ---------------------------------------------------------------- morning
   {
     id: 'medication',
+    frequency: 'daily',
     label: 'Medication time',
     question: 'When did you take your medication?',
     type: 'hour',
@@ -52,6 +57,7 @@ export const CATEGORIES = [
   },
   {
     id: 'sleep',
+    frequency: 'daily',
     label: 'Sleep last night',
     question: 'How did you sleep last night?',
     type: 'single',
@@ -77,6 +83,7 @@ export const CATEGORIES = [
   // ---------------------------------------------------------------- anytime
   {
     id: 'starting_tasks',
+    frequency: 'repeatable',
     label: 'Starting tasks',
     question: 'How easy was it to start tasks?',
     type: 'single',
@@ -91,6 +98,7 @@ export const CATEGORIES = [
   },
   {
     id: 'focus',
+    frequency: 'repeatable',
     label: 'Focus',
     question: 'How is your focus?',
     type: 'single',
@@ -105,6 +113,7 @@ export const CATEGORIES = [
   },
   {
     id: 'mood',
+    frequency: 'repeatable',
     label: 'Mood & affect',
     question: 'How is your mood?',
     type: 'single',
@@ -122,6 +131,7 @@ export const CATEGORIES = [
   },
   {
     id: 'physical',
+    frequency: 'repeatable',
     label: 'Physical & sensory',
     question: 'Any physical or sensory effects?',
     type: 'single',
@@ -157,6 +167,7 @@ export const CATEGORIES = [
   },
   {
     id: 'appetite',
+    frequency: 'repeatable',
     label: 'Appetite',
     question: 'How is your appetite?',
     type: 'single',
@@ -172,6 +183,7 @@ export const CATEGORIES = [
   // ---------------------------------------------------------------- evening
   {
     id: 'wear_off',
+    frequency: 'daily',
     label: 'Wear-off',
     question: 'How did the medication wear off?',
     type: 'single',
@@ -191,6 +203,7 @@ export const CATEGORIES = [
   },
   {
     id: 'autistic_traits',
+    frequency: 'daily',
     label: 'Autistic traits',
     question: 'Compared with your usual self today:',
     type: 'group',

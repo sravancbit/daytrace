@@ -1,16 +1,19 @@
 /* =========================================================================
-   day-view.js — turns a day's saved records into a timeline.
+   day-view.js — turns a day's saved records into what the day view shows.
 
-   Pure logic (no screen, no database), used by the Calendar screen and
-   the Log screen's "All done" view:
-     - one card per check-in, sorted by time
-     - one line per question; follow-ups merged in, e.g.
-       "Sleep: 4 Good (7 h)", "Physical: Noticeable (Headache, Dry mouth)"
-     - which lines are adverse (concerns), from `adverse: true` in categories.js
-     - what is not captured yet that day
+   Pure logic (no screen, no database). Two kinds of question
+   (frequency in categories.js):
+     daily       answered once, then only edited → one "Daily" tile with
+                 the latest answer for each question (no time shown)
+     repeatable  answered several times a day → one card per time they
+                 were answered (per check-in), with the time
+
+   Lines merge follow-ups, e.g. "Sleep: 4 Good (7 h)",
+   "Physical: Noticeable (Headache, Dry mouth)". A line is adverse (a
+   concern) when its answer has `adverse: true` in categories.js.
    ========================================================================= */
 
-import { topLevelUnits, followUpsOf, stateOf, isCaptured, isRelevant } from './questions.js';
+import { topLevelUnits, followUpsOf, stateOf, isCaptured, isRelevant, isRepeatable } from './questions.js';
 import { hourLabel } from './time.js';
 
 function optionLabel(unit, v) {
@@ -30,21 +33,25 @@ export function isAdverseValue(unit, value) {
   return !!unit.options.find((o) => o.id === value)?.adverse;
 }
 
+export const dailyUnits = () => topLevelUnits().filter((u) => !isRepeatable(u));
+export const repeatableUnits = () => topLevelUnits().filter(isRepeatable);
+
 /**
- * Summary lines for one check-in's answers: [{ key, label, text, adverse }]
- * Physical symptoms are a concern only when the physical level is
+ * Summary lines [{ key, label, text, adverse }] for the given questions,
+ * using the latest answer of each in `answers`.
+ * Physical symptoms are a concern only via the physical level
  * (Noticeable / Strong), as agreed.
  */
-export function entryLines(entryAnswers) {
+export function linesFor(units, answers) {
   const lines = [];
-  for (const unit of topLevelUnits()) {
-    const s = stateOf(unit, entryAnswers);
+  for (const unit of units) {
+    const s = stateOf(unit, answers);
     if (s.status !== 'answered') continue;
     const value = s.answer.value;
     let adverse = isAdverseValue(unit, value);
     const extras = [];
     for (const f of followUpsOf(unit.key)) {
-      const fs = stateOf(f, entryAnswers);
+      const fs = stateOf(f, answers);
       if (fs.status !== 'answered' || !f.showIf(value)) continue;
       extras.push(formatValue(f, fs.answer.value) + (f.key === 'sleep_hours' ? ' h' : ''));
       if (f.type !== 'multi' && isAdverseValue(f, fs.answer.value)) adverse = true;
@@ -55,16 +62,25 @@ export function entryLines(entryAnswers) {
   return lines;
 }
 
+/** Lines for every question answered in a set of answers (e.g. one check-in) */
+export const entryLines = (answers) => linesFor(topLevelUnits(), answers);
+
+/** The "Daily" tile: latest answer of each once-a-day question */
+export function dailyTile(dayAnswers) {
+  const lines = linesFor(dailyUnits(), dayAnswers);
+  return { lines, adverse: lines.filter((l) => l.adverse) };
+}
+
 /**
- * Timeline cards for a day, earliest first.
- * Each: { entry, clock: "08:12", lines, adverse (lines that are concerns) }
- * Check-ins with no remaining answers are left out.
+ * Cards for repeatable answers: one per check-in, earliest first.
+ * Each: { entry, clock: "08:12", lines, adverse }. Only repeatable answers
+ * are shown; check-ins without any are left out.
  */
-export function buildTimeline(entries, answers) {
+export function repeatableCards(entries, answers) {
   return [...entries]
     .sort((a, b) => (a.time < b.time ? -1 : 1))
     .map((entry) => {
-      const lines = entryLines(answers.filter((a) => a.entry_id === entry.id));
+      const lines = linesFor(repeatableUnits(), answers.filter((a) => a.entry_id === entry.id));
       return { entry, clock: entry.time.slice(11, 16), lines, adverse: lines.filter((l) => l.adverse) };
     })
     .filter((card) => card.lines.length > 0);
@@ -84,18 +100,32 @@ export function notCaptured(answers) {
   return [...fresh, ...skipped];
 }
 
+function skippedOnDay(unit, dayAnswers) {
+  const { status } = stateOf(unit, dayAnswers);
+  return !isCaptured(unit, dayAnswers) && (status === 'skipped' || status === 'skipped_day');
+}
+
 /**
- * Questions shown when updating one check-in:
- *   1. the questions answered in that check-in (in the usual order)
- *   2. then the day's skipped questions, LAST, so they can be answered now
+ * Questions shown when editing one repeatable card:
+ *   answeredHere  answered in that check-in (usual order)
+ *   others        the other repeatable questions, so they can be added
+ *   skipped       repeatable questions skipped that day — LAST
  */
-export function editorUnits(entryAnswers, dayAnswers) {
-  const answeredHere = topLevelUnits().filter((u) => stateOf(u, entryAnswers).status === 'answered');
-  const here = new Set(answeredHere.map((u) => u.key));
-  const skipped = topLevelUnits().filter((u) => {
-    if (here.has(u.key) || !isRelevant(u, dayAnswers) || isCaptured(u, dayAnswers)) return false;
-    const { status } = stateOf(u, dayAnswers);
-    return status === 'skipped' || status === 'skipped_day';
-  });
-  return { answeredHere, skipped };
+export function cardEditorUnits(entryAnswers, dayAnswers) {
+  const answeredHere = repeatableUnits().filter((u) => stateOf(u, entryAnswers).status === 'answered');
+  const rest = repeatableUnits().filter((u) => !answeredHere.includes(u));
+  return {
+    answeredHere,
+    others: rest.filter((u) => !skippedOnDay(u, dayAnswers)),
+    skipped: rest.filter((u) => skippedOnDay(u, dayAnswers)),
+  };
+}
+
+/** Questions shown when editing the Daily tile: skipped ones LAST */
+export function dailyEditorUnits(dayAnswers) {
+  const units = dailyUnits().filter((u) => isRelevant(u, dayAnswers));
+  return {
+    main: units.filter((u) => !skippedOnDay(u, dayAnswers)),
+    skipped: units.filter((u) => skippedOnDay(u, dayAnswers)),
+  };
 }

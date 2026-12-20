@@ -1,11 +1,13 @@
 /* =========================================================================
-   timeline-view.js — draws a day's check-ins as cards, and the
-   "Not captured yet" list. HTML only; taps are handled by the screen
-   using data-action:
-     toggle-card     expand / collapse a card       (data-entry)
-     edit-entry      "Update answers" on a card      (data-entry)
+   timeline-view.js — draws a day: the "Daily" tile (once-a-day questions),
+   one card per time the repeatable questions were answered, and the
+   "Not captured yet" list. HTML only; taps are handled by the screen:
+     toggle-card     expand / collapse (data-entry; "daily" for the tile)
+     edit-daily      Edit on the Daily tile
+     edit-entry      Edit on a repeatable card       (data-entry)
+     answer-again    Answer again (new repeatable answers)
      answer-missing  tap a not-captured question     (data-key)
-   Collapsed cards show concerns (adverse answers) first.
+   Collapsed tiles/cards show concerns (adverse answers) first.
    ========================================================================= */
 
 import { esc } from './question-view.js';
@@ -16,32 +18,60 @@ function line(l) {
     <span class="tl-label">${esc(l.label)}:</span> ${esc(l.text)}</li>`;
 }
 
-/** cards from day-view.js buildTimeline(); expanded = Set of entry ids */
-export function renderTimeline(cards, expanded) {
-  if (!cards.length) return '<p class="hint">No check-ins on this day yet.</p>';
-  return `<div class="timeline">${cards.map((c) => {
+/** Lines: all when open; otherwise concerns + "N other answers" (or "No concerns") */
+function body(lines, adverse, open) {
+  if (!lines.length) return '<p class="tl-more">Nothing recorded yet.</p>';
+  const others = lines.length - adverse.length;
+  const plural = (n) => `${n} answer${n === 1 ? '' : 's'}`;
+  if (open) return `<ul class="tl-lines">${lines.map(line).join('')}</ul>`;
+  if (adverse.length) {
+    return `<ul class="tl-lines">${adverse.map(line).join('')}</ul>
+      ${others ? `<p class="tl-more">+ ${others} other ${others === 1 ? 'answer' : 'answers'}</p>` : ''}`;
+  }
+  return `<p class="tl-ok">✓ No concerns · ${plural(lines.length)}</p>`;
+}
+
+function toggle(id, open, hasLines) {
+  return hasLines ? `<button type="button" class="link-btn small" data-action="toggle-card" data-entry="${esc(id)}"
+    aria-expanded="${open}">${open ? 'Show less' : 'Show all'}</button>` : '';
+}
+
+/** tile from day-view.js dailyTile(); expanded = Set ("daily" = tile open) */
+export function renderDailyTile(tile, expanded) {
+  const open = expanded.has('daily');
+  return `
+    <article class="card daily-tile">
+      <div class="card-head">
+        <span class="card-time">Daily</span>
+        <span class="card-title">once a day</span>
+        ${toggle('daily', open, tile.lines.length)}
+      </div>
+      ${body(tile.lines, tile.adverse, open)}
+      <button type="button" class="skip-btn card-edit" data-action="edit-daily">Edit</button>
+    </article>`;
+}
+
+/** cards from day-view.js repeatableCards(); expanded = Set of entry ids */
+export function renderRepeatableCards(cards, expanded) {
+  const list = cards.map((c) => {
     const open = expanded.has(c.entry.id);
-    const others = c.lines.length - c.adverse.length;
-    let body;
-    if (open) body = `<ul class="tl-lines">${c.lines.map(line).join('')}</ul>`;
-    else if (c.adverse.length) {
-      body = `<ul class="tl-lines">${c.adverse.map(line).join('')}</ul>
-        ${others ? `<p class="tl-more">+ ${others} other answer${others === 1 ? '' : 's'}</p>` : ''}`;
-    } else {
-      body = `<p class="tl-ok">✓ No concerns · ${c.lines.length} answer${c.lines.length === 1 ? '' : 's'}</p>`;
-    }
     return `
       <article class="card" data-entry="${esc(c.entry.id)}">
         <div class="card-head">
           <span class="card-time">${esc(c.clock)}</span>
-          <span class="card-title">Check-in${c.entry.time_overridden ? ' · time set manually' : ''}</span>
-          <button type="button" class="link-btn small" data-action="toggle-card" data-entry="${esc(c.entry.id)}"
-            aria-expanded="${open}">${open ? 'Show less' : 'Show all'}</button>
+          <span class="card-title">${c.entry.time_overridden ? 'time set manually' : ''}</span>
+          ${toggle(c.entry.id, open, true)}
         </div>
-        ${body}
-        <button type="button" class="skip-btn card-edit" data-action="edit-entry" data-entry="${esc(c.entry.id)}">Update answers</button>
+        ${body(c.lines, c.adverse, open)}
+        <button type="button" class="skip-btn card-edit" data-action="edit-entry" data-entry="${esc(c.entry.id)}">Edit</button>
       </article>`;
-  }).join('')}</div>`;
+  }).join('');
+  return `
+    <div class="section-head">
+      <h2 class="section-title">Through the day</h2>
+      <button type="button" class="btn primary small-primary" data-action="answer-again">Answer again</button>
+    </div>
+    ${cards.length ? `<div class="timeline">${list}</div>` : '<p class="hint">No answers yet for focus, mood, tasks, physical or appetite.</p>'}`;
 }
 
 /** items from day-view.js notCaptured() */
@@ -50,9 +80,17 @@ export function renderNotCaptured(items) {
   const note = (s) => (s === 'skipped' ? ' · skipped' : s === 'skipped_day' ? ' · not today' : '');
   return `
     <section class="not-captured">
-      <h2 class="q-title">Not captured yet</h2>
+      <h2 class="section-title">Not captured yet</h2>
       <div class="chips">${items.map(({ unit, status }) =>
         `<button type="button" class="chip" data-action="answer-missing" data-key="${esc(unit.key)}">${esc(unit.label)}${note(status)}</button>`).join('')}
       </div>
     </section>`;
+}
+
+/** The whole day: Daily tile, repeatable cards, not captured (missing = null hides it) */
+export function renderDay({ tile, cards, missing }, expanded) {
+  return `
+    <div class="timeline">${renderDailyTile(tile, expanded)}</div>
+    ${renderRepeatableCards(cards, expanded)}
+    ${missing ? renderNotCaptured(missing) : ''}`;
 }
