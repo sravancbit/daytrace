@@ -121,6 +121,18 @@ export async function setEntryTime(entryId, date) {
  */
 export async function recordAnswer(unit, value, { time = null } = {}) {
   const entry = (await getActiveEntry()) || (await createEntry(time));
+  const answer = await saveAnswerTo(entry, unit, value);
+  await touchActiveEntry(entry.id);
+  return answer;
+}
+
+/** Save an answer into a specific (earlier) check-in — used when updating it. */
+export async function recordAnswerInEntry(entryId, unit, value) {
+  const entry = await db.get('entries', entryId);
+  return saveAnswerTo(entry, unit, value);
+}
+
+async function saveAnswerTo(entry, unit, value) {
   const answer = {
     id: 'a-' + uuid(),
     user_id: entry.user_id,
@@ -138,8 +150,32 @@ export async function recordAnswer(unit, value, { time = null } = {}) {
     schema_version: SCHEMA_VERSION,
   };
   await db.put('answers', answer);
-  await touchActiveEntry(entry.id);
   return answer;
+}
+
+/** One check-in by id (or undefined) */
+export async function getEntry(entryId) {
+  return db.get('entries', entryId);
+}
+
+/** Delete a check-in and its answers (soft delete, kept for future sync). */
+export async function deleteEntry(entryId) {
+  const entry = await db.get('entries', entryId);
+  Object.assign(entry, { deleted: true, updated_at: stamp() });
+  await db.put('entries', entry);
+  const answers = (await db.getByDay('answers', entry.day)).filter((a) => a.entry_id === entryId && !a.deleted);
+  for (const a of answers) {
+    Object.assign(a, { deleted: true, updated_at: stamp() });
+    await db.put('answers', a);
+  }
+  const active = await db.get('meta', 'active_entry');
+  if (active && active.entryId === entryId) await endActiveEntry();
+}
+
+/** Days (e.g. "2026-12-20") that have at least one check-in with answers */
+export async function getDaysWithEntries() {
+  const answers = await db.getAll('answers');
+  return new Set(answers.filter((a) => !a.deleted && a.status === 'answered').map((a) => a.day));
 }
 
 /** Correct an existing answer's value. */

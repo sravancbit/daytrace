@@ -18,14 +18,23 @@
                  'morning'  first thing in the day
                  'anytime'  any time of day
                  'evening'  end of day only
-   - options   [{ id, label }]. For 1–5 scales, the id is the number.
+   - options   [{ id, label, adverse }]. For 1–5 scales, the id is the number.
+               adverse: true marks an answer as a concern; concerns are
+               shown first (highlighted) on the Calendar timeline.
    - followUp  Optional extra question asked right after this one.
    - order     The list order below is the order questions are asked.
    ========================================================================= */
 
-// Reused option set for the autistic traits (rated against your usual self)
-const RELATIVE_TO_USUAL = [
+// Option sets for the autistic traits (rated against your usual self).
+// For most traits "More than usual" is the concern…
+const MORE_IS_CONCERN = [
   { id: 'less', label: 'Less than usual' },
+  { id: 'usual', label: 'Usual' },
+  { id: 'more', label: 'More than usual', adverse: true },
+];
+// …but for social energy, "Less than usual" is the concern.
+const LESS_IS_CONCERN = [
+  { id: 'less', label: 'Less than usual', adverse: true },
   { id: 'usual', label: 'Usual' },
   { id: 'more', label: 'More than usual' },
 ];
@@ -39,7 +48,7 @@ export const CATEGORIES = [
     type: 'hour',
     when: 'morning',
     // Extra option shown after the hour tiles
-    options: [{ id: 'not_taken', label: 'Not taken today' }],
+    options: [{ id: 'not_taken', label: 'Not taken today', adverse: true }],
   },
   {
     id: 'sleep',
@@ -48,8 +57,8 @@ export const CATEGORIES = [
     type: 'single',
     when: 'morning',
     options: [
-      { id: 1, label: '1 Very poor' },
-      { id: 2, label: '2 Poor' },
+      { id: 1, label: '1 Very poor', adverse: true },
+      { id: 2, label: '2 Poor', adverse: true },
       { id: 3, label: '3 OK' },
       { id: 4, label: '4 Good' },
       { id: 5, label: '5 Very good' },
@@ -59,7 +68,7 @@ export const CATEGORIES = [
       question: 'Roughly how many hours?',
       type: 'single',
       options: [
-        { id: '4-', label: '≤4' }, { id: '5', label: '5' }, { id: '6', label: '6' },
+        { id: '4-', label: '≤4', adverse: true }, { id: '5', label: '5', adverse: true }, { id: '6', label: '6' },
         { id: '7', label: '7' }, { id: '8', label: '8' }, { id: '9+', label: '9+' },
       ],
     },
@@ -73,8 +82,8 @@ export const CATEGORIES = [
     type: 'single',
     when: 'anytime',
     options: [
-      { id: 1, label: "1 Couldn't start" },
-      { id: 2, label: '2 Very hard' },
+      { id: 1, label: "1 Couldn't start", adverse: true },
+      { id: 2, label: '2 Very hard', adverse: true },
       { id: 3, label: '3 Took effort' },
       { id: 4, label: '4 Fairly easy' },
       { id: 5, label: '5 Effortless' },
@@ -87,11 +96,11 @@ export const CATEGORIES = [
     type: 'single',
     when: 'anytime',
     options: [
-      { id: 'scattered', label: 'Scattered' },
-      { id: 'distracted', label: 'Easily distracted' },
+      { id: 'scattered', label: 'Scattered', adverse: true },
+      { id: 'distracted', label: 'Easily distracted', adverse: true },
       { id: 'mostly_focused', label: 'Mostly focused' },
       { id: 'locked_in', label: 'Locked in' },
-      { id: 'hyperfocused', label: 'Hyperfocused (stuck)' },
+      { id: 'hyperfocused', label: 'Hyperfocused (stuck)', adverse: true },
     ],
   },
   {
@@ -101,14 +110,14 @@ export const CATEGORIES = [
     type: 'single',
     when: 'anytime',
     options: [
-      { id: 'low_sad', label: 'Low / sad' },
-      { id: 'flat_numb', label: 'Flat / numb' },
-      { id: 'tearful', label: 'Tearful' },
-      { id: 'irritable', label: 'Irritable' },
-      { id: 'anxious', label: 'Anxious' },
+      { id: 'low_sad', label: 'Low / sad', adverse: true },
+      { id: 'flat_numb', label: 'Flat / numb', adverse: true },
+      { id: 'tearful', label: 'Tearful', adverse: true },
+      { id: 'irritable', label: 'Irritable', adverse: true },
+      { id: 'anxious', label: 'Anxious', adverse: true },
       { id: 'neutral', label: 'Neutral' },
       { id: 'good', label: 'Good' },
-      { id: 'elevated', label: 'Elevated / wired' },
+      { id: 'elevated', label: 'Elevated / wired', adverse: true },
     ],
   },
   {
@@ -120,10 +129,11 @@ export const CATEGORIES = [
     options: [
       { id: 'none', label: 'None' },
       { id: 'mild', label: 'Mild' },
-      { id: 'noticeable', label: 'Noticeable' },
-      { id: 'strong', label: 'Strong' },
+      { id: 'noticeable', label: 'Noticeable', adverse: true },
+      { id: 'strong', label: 'Strong', adverse: true },
     ],
-    // Asked only if the answer is not "None" (logic built in Step 3)
+    // Asked only if the answer is not "None". Symptoms count as concerns
+    // when the overall level above is a concern (Noticeable / Strong).
     followUp: {
       id: 'physical_symptoms',
       question: 'Which ones?',
@@ -153,9 +163,9 @@ export const CATEGORIES = [
     when: 'anytime',
     options: [
       { id: 'normal', label: 'Normal' },
-      { id: 'reduced', label: 'Reduced' },
-      { id: 'skipped_meal', label: 'Skipped a meal' },
-      { id: 'forced', label: 'Had to force myself to eat' },
+      { id: 'reduced', label: 'Reduced', adverse: true },
+      { id: 'skipped_meal', label: 'Skipped a meal', adverse: true },
+      { id: 'forced', label: 'Had to force myself to eat', adverse: true },
     ],
   },
 
@@ -169,8 +179,8 @@ export const CATEGORIES = [
     options: [
       { id: 'not_yet', label: 'Not yet' },
       { id: 'smooth', label: 'Smooth / gradual' },
-      { id: 'dip', label: 'Noticeable dip' },
-      { id: 'crash', label: 'Crash / rebound' },
+      { id: 'dip', label: 'Noticeable dip', adverse: true },
+      { id: 'crash', label: 'Crash / rebound', adverse: true },
     ],
     // Approx wear-off time, as hour tiles (asked unless "Not yet")
     followUp: {
@@ -186,19 +196,19 @@ export const CATEGORIES = [
     type: 'group',
     when: 'evening',
     items: [
-      { id: 'sensory', label: 'Sensory sensitivity', options: RELATIVE_TO_USUAL },
-      { id: 'routine', label: 'Need for routine / transitions', options: RELATIVE_TO_USUAL },
-      { id: 'social_energy', label: 'Social energy', options: RELATIVE_TO_USUAL },
-      { id: 'masking', label: 'Masking effort', options: RELATIVE_TO_USUAL },
-      { id: 'repetitive', label: 'Repetitive thoughts / stimming', options: RELATIVE_TO_USUAL },
+      { id: 'sensory', label: 'Sensory sensitivity', options: MORE_IS_CONCERN },
+      { id: 'routine', label: 'Need for routine / transitions', options: MORE_IS_CONCERN },
+      { id: 'social_energy', label: 'Social energy', options: LESS_IS_CONCERN },
+      { id: 'masking', label: 'Masking effort', options: MORE_IS_CONCERN },
+      { id: 'repetitive', label: 'Repetitive thoughts / stimming', options: MORE_IS_CONCERN },
       {
         id: 'overload',
         label: 'Overload events',
         options: [
           { id: 'none', label: 'None' },
-          { id: 'close', label: 'Close to overload' },
-          { id: 'shutdown', label: 'Shutdown' },
-          { id: 'meltdown', label: 'Meltdown' },
+          { id: 'close', label: 'Close to overload', adverse: true },
+          { id: 'shutdown', label: 'Shutdown', adverse: true },
+          { id: 'meltdown', label: 'Meltdown', adverse: true },
         ],
       },
     ],

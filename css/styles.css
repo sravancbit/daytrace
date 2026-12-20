@@ -14,6 +14,9 @@
   --line: #E4E2DD;        /* borders, dividers */
   --accent: #5E7D6E;      /* muted sage: selected items, active tab */
   --accent-soft: #E3EBE6; /* light sage background for selected tiles */
+  --concern: #8A5A2B;     /* muted amber text for adverse answers */
+  --concern-soft: #F5ECE1;/* soft amber background for adverse answers */
+  --danger: #A33B3B;      /* delete actions */
 
   --radius: 14px;
   --tap: 48px;            /* minimum tap target height */
@@ -31,6 +34,9 @@
     --line: #34353A;
     --accent: #8FB0A0;
     --accent-soft: #2C3A33;
+    --concern: #E0B98E;
+    --concern-soft: #3A3027;
+    --danger: #E08A8A;
   }
 }
 
@@ -166,6 +172,57 @@ button { font: inherit; color: inherit; }
 .done { text-align: center; padding-top: 40px; }
 .done-title { font-size: 20px; font-weight: 600; }
 .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+
+/* Text only for screen readers */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.btn.danger { color: var(--danger); border-color: var(--danger); background: none; }
+.btn.icon-btn { min-width: var(--tap); padding: 6px 12px; font-size: 20px; }
+.actions.row { flex-direction: row; flex-wrap: wrap; margin: 0 0 18px; }
+.actions.row .btn { flex: 1; }
+.section-title { font-size: 15px; font-weight: 600; color: var(--muted); margin: 28px 0 12px; }
+.again-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.btn-sub { font-size: 13px; font-weight: 400; opacity: 0.85; }
+
+/* ---- Calendar month grid ---- */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-title { font-weight: 600; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 20px; }
+.cal-dow { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
+.cal-cell {
+  position: relative; min-height: 44px; border: 1px solid transparent; border-radius: 10px;
+  background: none; font-size: 15px; cursor: pointer;
+}
+.cal-cell.empty { cursor: default; }
+.cal-cell.today { border-color: var(--line); }
+.cal-cell.selected { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+.cal-cell.has-entries::after {
+  content: ''; position: absolute; left: 50%; bottom: 6px; width: 5px; height: 5px;
+  margin-left: -2.5px; border-radius: 50%; background: var(--accent);
+}
+
+/* Day header with ‹ › arrows */
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.day-nav-title { display: flex; flex-direction: column; align-items: center; }
+
+/* ---- Timeline cards ---- */
+.timeline { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.card-head { display: flex; align-items: baseline; gap: 8px; }
+.card-time { font-weight: 600; }
+.card-title { color: var(--muted); font-size: 14px; flex: 1; }
+.tl-lines { list-style: none; margin: 8px 0 0; padding: 0; }
+.tl-line { padding: 3px 0; font-size: 15px; }
+.tl-line.adverse { color: var(--concern); background: var(--concern-soft); border-radius: 6px; padding: 3px 8px; margin: 2px 0; }
+.tl-label { color: var(--muted); }
+.tl-line.adverse .tl-label { color: inherit; }
+.flag { margin-right: 4px; }
+.tl-more, .tl-ok { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.card-edit { margin-top: 10px; }
+.not-captured { margin-top: 24px; }
 
 .error-box {
   border: 1px solid #d9a0a0; background: #fbeeee; color: #8a1f1f;

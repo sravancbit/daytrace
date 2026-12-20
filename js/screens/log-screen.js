@@ -20,6 +20,12 @@ import {
 } from '../logic/questions.js';
 import { renderQuestion, decodeValue, esc } from '../ui/question-view.js';
 import { renderTimePicker } from '../ui/time-picker.js';
+import { renderTimeline } from '../ui/timeline-view.js';
+import { buildTimeline } from '../logic/day-view.js';
+import { navigate, takeIntent } from '../navigation.js';
+
+// The 5 questions "Check in again" asks (shown on the button so it's clear)
+const AGAIN_SUMMARY = 'tasks, focus, mood, physical, appetite';
 
 const ADVANCE_DELAY_MS = 350; // short pause so you see your tap before the next screen
 
@@ -36,22 +42,34 @@ function newRound() {
 
 export function render(container) {
   root = container;
+  // Another screen (Calendar) may send us here with instructions:
+  // { mode: 'again' | 'due', day, time } e.g. a back-dated "Check in again"
+  const intent = takeIntent() || {};
   S = {
-    day: dayKey(now()),
+    day: intent.day || dayKey(now()),
     view: 'round', prevView: 'round', mode: 'due',
     pages: [], pageIndex: 0, round: newRound(),
     expanded: new Set(),   // hour questions showing "other hours"
-    pendingTime: null,     // time chosen for the next check-in (Date)
+    expandedCards: new Set(), // timeline cards opened under "All done"
+    pendingTime: intent.time || null, // time chosen for the next check-in (Date)
     picker: null,          // time picker selection
-    answers: [], activeEntry: null, error: null,
+    answers: [], entries: [], activeEntry: null, error: null,
   };
   root.onclick = onClick;
   root.onchange = onChange;
   root.innerHTML = '<div class="log-screen"><p class="placeholder">Loading…</p></div>';
   run(async () => {
     await reload();
-    startRound('due');
+    if (intent.mode === 'again') await startAgain();
+    else startRound(intent.mode || 'due');
   });
+}
+
+/** "Check in again" always starts a separate check-in (a new timeline point) */
+async function startAgain() {
+  await repo.endActiveEntry();
+  S.activeEntry = null;
+  startRound('again');
 }
 
 // ---------- running actions one at a time ---------------------------------
@@ -66,8 +84,9 @@ function run(action) {
 }
 
 async function reload() {
-  const { answers } = await repo.getDay(S.day);
+  const { answers, entries } = await repo.getDay(S.day);
   S.answers = answers;
+  S.entries = entries;
   S.activeEntry = await repo.getActiveEntry();
 }
 
@@ -135,7 +154,8 @@ function advance() {
 
 /** Make sure new answers go to an entry on the day being shown */
 async function ensureEntryDay() {
-  if (S.activeEntry && S.activeEntry.day !== S.day) {
+  // A chosen time (back/future-dating) always starts its own check-in
+  if (S.activeEntry && (S.activeEntry.day !== S.day || S.pendingTime)) {
     await repo.endActiveEntry();
     S.activeEntry = null;
   }
@@ -260,7 +280,7 @@ function onClick(e) {
         else if (S.pageIndex > 0) S.pageIndex--;
       });
     case 'next': return run(next);
-    case 'again': return run(() => startRound('again'));
+    case 'again': return run(startAgain);
     case 'continue': return run(async () => { await reload(); startRound('due'); });
     case 'toggle-all':
       return run(async () => {
@@ -276,6 +296,9 @@ function onClick(e) {
     case 'tp-now': return run(useCurrentTime);
     case 'tp-cancel': return run(() => { S.view = S.prevView; });
     case 'dismiss-error': return run(() => { S.error = null; });
+    case 'toggle-card':
+      return run(() => { const id = el.dataset.entry; S.expandedCards.has(id) ? S.expandedCards.delete(id) : S.expandedCards.add(id); });
+    case 'edit-entry': return navigate('calendar', { editEntry: el.dataset.entry });
     default:
   }
 }
@@ -367,9 +390,14 @@ function drawRound() {
 function drawDone() {
   const sum = daySummary(S.day, S.answers, now());
   const waiting = sum.pendingDue + sum.skipped;
-  let main = '';
-  if (sum.pendingDue) main = `<button type="button" class="btn primary" data-action="continue">Continue (${waiting})</button>`;
-  else if (sum.skipped) main = `<button type="button" class="btn primary" data-action="continue">Answer skipped (${sum.skipped})</button>`;
+  // Continue (unanswered questions) is the main action if there are any;
+  // otherwise "Check in again" is. Skipped questions are a smaller link.
+  const continueBtn = sum.pendingDue
+    ? `<button type="button" class="btn primary" data-action="continue">Continue (${waiting})</button>` : '';
+  const againBtn = `<button type="button" class="btn ${sum.pendingDue ? '' : 'primary'} again-btn" data-action="again">
+      Check in again<span class="btn-sub">${AGAIN_SUMMARY}</span></button>`;
+  const skippedLink = !sum.pendingDue && sum.skipped
+    ? `<button type="button" class="link-btn" data-action="continue">Answer skipped (${sum.skipped})</button>` : '';
   const later = sum.laterToday
     ? `<p class="hint">Evening questions appear from ${esc(hourLabel(Math.ceil(eveningStartHour(S.answers))))}.</p>` : '';
   // Back is only possible if questions were shown in this visit
@@ -380,11 +408,14 @@ function drawDone() {
       <p class="done-title">All done for now ✓</p>
       ${later}
       <div class="actions">
-        ${main}
-        <button type="button" class="btn" data-action="again">Check in again</button>
+        ${continueBtn}
+        ${againBtn}
+        ${skippedLink}
       </div>
     </div>
-    ${back}`;
+    ${back}
+    <h2 class="section-title">${esc(dayHeading(S.day, dayKey(now())))}'s check-ins</h2>
+    ${renderTimeline(buildTimeline(S.entries, S.answers), S.expandedCards)}`;
 }
 
 function drawAll() {

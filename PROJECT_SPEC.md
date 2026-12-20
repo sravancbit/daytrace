@@ -108,6 +108,26 @@ Step 3 is split: **3a** tap-based question flow saved on device · **3b** voice 
 - Change entry time: tap the time → Day (Yesterday · Today · Tomorrow · Other date) → hour tiles → :00 :15 :30 :45. Applies to the current check-in.
 - Tapping a selected answer again removes it. Whole entries are deleted from the Calendar (Step 6).
 
+### Step 3a follow-up changes (owner feedback after first phone test)
+- "All done" screen has ‹ Back to the last question screen. (Done)
+- Skip / Not today styled as outlined buttons. (Done)
+- "Check in again" keeps asking the 5 anytime questions (starting tasks, focus, mood, physical, appetite); make this obvious on the button, and show "Answer skipped" as a smaller secondary option.
+
+## Step 6 (pulled forward, before 3b): Calendar + day timeline
+- Month grid to pick a day (dots on days with entries) + ‹ › arrows to step day by day.
+- Day view = timeline of check-ins with time. Two actions always visible: **Check in again** and **Update answers**.
+- Each check-in card is collapsed by default, showing primarily **adverse answers** (e.g. traits "More than usual", stimming more); expand to see all answers.
+- Each check-in card has a visible **Update answers** button: opens that check-in's own answers (that timeframe) for editing; the day's **skipped questions are shown last** so they can be answered into that check-in. From there: change its time, delete it (with confirmation).
+- "Not captured yet" list at the bottom of the day.
+- **Check in again** on a past day asks the time first (tile picker), then asks the 5 anytime questions as a back-dated check-in.
+- Today's timeline is also shown under "All done for now" on the Log screen.
+- **Adverse answers** (approved; flags live in categories.js):
+  Medication: Not taken · Sleep: 1–2, hours ≤4 or 5 · Starting tasks: 1–2 · Focus: Scattered, Easily distracted, Hyperfocused ·
+  Mood: Low/sad, Flat/numb, Tearful, Irritable, Anxious, Elevated · Physical: Noticeable, Strong (+ their symptoms; Mild not flagged) ·
+  Appetite: Reduced, Skipped a meal, Forced · Wear-off: Noticeable dip, Crash/rebound ·
+  Traits: "More than usual" for sensory, routine, masking, repetitive; "Less than usual" for social energy · Overload: Close, Shutdown, Meltdown.
+- Collapsed card shows adverse answers (or "No concerns · N answers"); expand shows all.
+
 ## Voice decisions
 - Raw audio recordings kept on the device (test-bed data), with a setting to delete old recordings.
 - Speech-to-text order: (1) browser speech recognition, which on iPhone Safari is Apple's own dictation engine; (2) iOS keyboard dictation (Siri dictation mic) into the note's text box as a manual fallback; (3) Gemini, automatically if (1) fails and via a manual "re-transcribe with Gemini" button.
