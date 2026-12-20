@@ -64,12 +64,14 @@
     (Settings → Device check), because that mode is what matters.
   -->
   <h1 style="margin-top:28px">Voice test</h1>
-  <p>Tap a test, say a sentence, then tap <b>Stop</b> and wait for the results. Then screenshot this section, including the <b>Step log</b>.</p>
+  <p>Tap a test, say a sentence, then tap <b>Stop</b> and wait for the results. Screenshot the results, including each <b>Step log</b>.</p>
   <p>
     <button type="button" class="vt" onclick="voiceTest('both')">1. Record + dictation together</button>
     <button type="button" class="vt" onclick="voiceTest('dictation')">2. Dictation only</button>
     <button type="button" class="vt" onclick="voiceTest('record')">3. Record only</button>
+    <button type="button" class="vt" onclick="voiceTest('keep')">4. Record + dictation, microphone kept open</button>
   </p>
+  <p><button type="button" class="vt" onclick="location.reload()">↻ Reload this page</button></p>
   <p><button type="button" id="vt-stop" onclick="voiceStop()" disabled>Stop</button> <span id="vt-status"></span></p>
   <p id="vt-live" style="color:#555"></p>
   <table id="vt-results"></table>
@@ -89,6 +91,7 @@
     function vtStatus(text) { document.getElementById('vt-status').textContent = text; }
 
     var testCount = 0; // tests run since this page was opened
+    var keptStream = null; // test 4: microphone left open between tests
 
     function voiceTest(kind) {
       if (vt) return;
@@ -129,10 +132,18 @@
       var go = function () { if (wantSr) startSr(); vtStatus('Listening… speak now'); };
       if (!wantRec) return go();
       if (!(navigator.mediaDevices && window.MediaRecorder)) { t.errors.push('no recording support'); return go(); }
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-        t.stream = stream;
+      // Test 4 reuses one microphone stream for the whole page visit
+      var kept = kind === 'keep' && keptStream && keptStream.getAudioTracks()[0] && keptStream.getAudioTracks()[0].readyState === 'live';
+      var getStream = kept ? Promise.resolve(keptStream) : navigator.mediaDevices.getUserMedia({ audio: true });
+      getStream.then(function (stream) {
+        if (kind === 'keep') keptStream = stream; else t.stream = stream; // t.stream is released on Stop
         var track = stream.getAudioTracks()[0];
-        note('microphone granted (' + (track ? track.readyState + (track.muted ? ', muted' : '') : 'no track') + ')');
+        if (track) {
+          track.onmute = function () { note('microphone muted by the phone'); };
+          track.onunmute = function () { note('microphone unmuted'); };
+          track.onended = function () { note('microphone ended by the phone'); };
+        }
+        note((kept ? 'reused open microphone (' : 'microphone granted (') + (track ? track.readyState + (track.muted ? ', MUTED' : '') : 'no track') + ')');
         try {
           var m = new MediaRecorder(stream);
           m.ondataavailable = function (e) { note('audio data ' + (e.data ? e.data.size : 0) + ' bytes'); if (e.data && e.data.size) t.chunks.push(e.data); };
@@ -161,7 +172,7 @@
       var check = function () { if (--waits === 0) finish(); };
       var finish = function () {
         if (t.stream) t.stream.getTracks().forEach(function (x) { x.stop(); }); // release the microphone
-        var names = { both: '1. Record + dictation', dictation: '2. Dictation only', record: '3. Record only' };
+        var names = { both: '1. Record + dictation', dictation: '2. Dictation only', record: '3. Record only', keep: '4. Record + dictation, mic kept open' };
         var secs = ((Date.now() - t.started) / 1000).toFixed(1);
         vtRow('<b>' + names[t.kind] + '</b>', secs + ' s · test #' + t.n + ' since page opened · ' + ((navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'home-screen app' : 'browser tab'));
         if (t.kind !== 'record') {
