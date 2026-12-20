@@ -20,12 +20,12 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 | 0 | Foundations (platform, hosting, storage, privacy) | Decided |
 | 1 | Category definitions & value scales | Decided |
 | 2 | App skeleton + hosting, opens on phone | **Done** (owner accepted; 29 automated tests pass) |
-| 3a | Tap-based question flow saved on device | Built; 75 automated tests pass locally and live. Owner phone test pending |
+| 3a | Tap-based question flow saved on device | Built; tests pass locally and live. Owner phone test pending |
 | 3b | Voice notes (Apple speech → keyboard dictation → Gemini), audio kept | – |
 | 3c | Automatic Google Drive backup (Apps Script → Sheet + audio folder) | – |
 | 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
 | 5 | "Missing info" prompts at log time | – |
-| 6 | Calendar view retrieval | – |
+| 6 | Calendar view retrieval | Built (Daily tile + repeatable cards, edit / re-time / delete); 105 automated tests pass. Owner phone test pending |
 | 7 | Voice date search | – |
 | 8 | Daily check-in reminder at user-set time | – |
 | 9 | Settings + export/backup | – |

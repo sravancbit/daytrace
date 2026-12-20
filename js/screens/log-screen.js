@@ -4,7 +4,7 @@
    Views:
      round  questions, up to 4 per screen; auto-advances when a screen is
             fully answered or skipped. ‹ Back / Next › at the bottom.
-     done   "All done for now" + Check in again / Answer skipped
+     done   "All done for now" + Daily tile, cards, Answer again / Answer skipped
      all    every question on one pane, to review or correct answers
      time   change the check-in's date/time (back/future-dating)
 
@@ -43,7 +43,7 @@ function newRound() {
 export function render(container) {
   root = container;
   // Another screen (Calendar) may send us here with instructions:
-  // { mode: 'again' | 'due', day, time } e.g. a back-dated "Check in again"
+  // { mode: 'again' | 'due', day, time } e.g. a back-dated "Answer again"
   const intent = takeIntent() || {};
   S = {
     day: intent.day || dayKey(now()),
@@ -65,7 +65,7 @@ export function render(container) {
   });
 }
 
-/** "Check in again" always starts a separate check-in (a new timeline point) */
+/** "Answer again" always starts a separate check-in (a new timeline point) */
 async function startAgain() {
   await repo.endActiveEntry();
   S.activeEntry = null;

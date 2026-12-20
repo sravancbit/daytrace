@@ -1,7 +1,7 @@
 /* =========================================================================
    navigation.js — moving between screens with an instruction attached.
 
-   Example: the Calendar's "Check in again" opens the Log screen and tells
+   Example: the Calendar's "Answer again" opens the Log screen and tells
    it which day/time and which questions to ask:
      navigate('log', { mode: 'again', day: '2026-12-19', time: Date })
 

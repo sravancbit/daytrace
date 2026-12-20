@@ -21,10 +21,12 @@ All logs stay **on the device** (browser storage). Nothing is sent to a server e
 | `js/config/app-config.js` | App-wide numbers (grouping window, medication hours) |
 | `js/screens/` | One file per screen: Log, Calendar, Settings |
 | `js/logic/questions.js` | **Which questions are asked, when, and in what order** (evening rule, skips, follow-ups) |
+| `js/logic/day-view.js` | What a day looks like: Daily tile, one card per answer time, concerns (adverse), not captured, editor lists |
 | `js/logic/time.js` | Date/time helpers (local day, timezone-aware timestamps) |
 | `js/storage/db.js` | Low-level on-device database (IndexedDB) |
 | `js/storage/repository.js` | Saving/reading entries and answers (the data model) |
-| `js/ui/` | Drawing pieces: one question, the time picker |
+| `js/ui/` | Drawing pieces: one question, the time picker, the day view (tile + cards) |
+| `js/navigation.js` | Moving between screens with an instruction (e.g. Calendar → Log for "Answer again") |
 | `js/boot-check.js` | Shows startup errors on screen instead of a blank page |
 | `check.html` | Device check page: what this phone/browser supports |
 | `tests/` | Automated tests (open `/tests/`) |
