@@ -16,6 +16,7 @@
      time         time picker: re-time a card ('entry') or choose the
                   time of a new back-dated answer set ('new')
      delete       confirm deleting a card
+     note         edit a note: text (auto-saved), ▶ Play, Delete
 
    Logic: js/logic/day-view.js. Drawing: js/ui/*.js.
    Step 7 will add voice date search to this screen.
@@ -25,8 +26,10 @@ import * as repo from '../storage/repository.js';
 import { now, dayKey, addDays, parseDayKey, dayHeading, shortDate } from '../logic/time.js';
 import { getUnit, followUpsOf, stateOf, isRepeatable } from '../logic/questions.js';
 import {
-  dailyTile, repeatableCards, notCaptured, cardEditorUnits, dailyEditorUnits,
+  dailyTile, throughTheDay, notCaptured, cardEditorUnits, dailyEditorUnits,
 } from '../logic/day-view.js';
+import { renderNoteEditor, makeAutosave } from '../ui/note-view.js';
+import { togglePlay, stopPlaying, isPlaying } from '../ui/audio-player.js';
 import { renderQuestion, decodeValue, esc } from '../ui/question-view.js';
 import { renderTimePicker } from '../ui/time-picker.js';
 import { renderDay } from '../ui/timeline-view.js';
@@ -42,12 +45,14 @@ export function render(container) {
   C = {
     day: intent.day || today, month: (intent.day || today).slice(0, 7),
     view: 'day', expanded: new Set(), expandedHours: new Set(),
-    entries: [], answers: [], daysWithEntries: new Set(),
+    entries: [], answers: [], notes: [], daysWithEntries: new Set(),
+    noteId: null, noteConfirm: false,
     editEntryId: null, editList: null,
     timeFor: null, picker: null, newMode: 'again', error: null,
   };
   root.onclick = onClick;
   root.onchange = onChange;
+  root.oninput = onInput;
   root.innerHTML = '<div class="calendar-screen"><h1 class="visually-hidden">Calendar</h1><p class="placeholder">Loading…</p></div>';
   run(async () => {
     if (intent.editEntry) {
@@ -70,9 +75,10 @@ function run(action) {
 }
 
 async function reload() {
-  const { entries, answers } = await repo.getDay(C.day);
+  const { entries, answers, notes } = await repo.getDay(C.day);
   C.entries = entries;
   C.answers = answers;
+  C.notes = notes;
   C.daysWithEntries = await repo.getDaysWithEntries();
 }
 
@@ -211,6 +217,21 @@ function onClick(e) {
       });
     case 'tp-cancel': return run(() => { C.view = C.timeFor === 'entry' ? 'edit' : 'day'; });
     case 'dismiss-error': return run(() => { C.error = null; });
+    // notes
+    case 'edit-note': return run(() => { C.noteId = el.dataset.note; C.noteConfirm = false; C.view = 'note'; });
+    case 'play-note': return run(() => togglePlay(el.dataset.audio, () => run(() => {})));
+    case 'note-done':
+      return run(async () => {
+        await autosave.flush();
+        stopPlaying();
+        const n = await repo.getNote(C.noteId);
+        if (n && !n.deleted && !n.text.trim() && !n.audio_id) await repo.deleteNote(n.id); // empty note
+        C.view = 'day';
+        await reload();
+      });
+    case 'note-delete': return run(async () => { await autosave.flush(); stopPlaying(); C.noteConfirm = true; });
+    case 'note-delete-cancel': return run(() => { C.noteConfirm = false; });
+    case 'note-delete-confirm': return run(async () => { await repo.deleteNote(C.noteId); C.view = 'day'; await reload(); });
     default:
   }
 }
@@ -219,13 +240,31 @@ function onChange(e) {
   if (e.target.dataset.action === 'tp-date' && e.target.value) run(() => { C.picker.day = e.target.value; });
 }
 
+// Note text is saved shortly after typing stops ({ id, text })
+const autosave = makeAutosave(({ id, text }) => repo.updateNoteText(id, text));
+
+function onInput(e) {
+  if (!e.target.matches('[data-note-text]') || !C.noteId) return;
+  const n = currentNote();
+  if (n) n.text = e.target.value;
+  autosave.queue({ id: C.noteId, text: e.target.value });
+}
+
+/** Called by app.js when another tab is opened */
+export function leave() {
+  stopPlaying();
+  autosave.flush();
+}
+
+const currentNote = () => C.notes.find((n) => n.id === C.noteId);
+
 // ---------- drawing -------------------------------------------------------
 
 function draw() {
   if (!root || !root.querySelector(':scope > .calendar-screen')) return; // user switched tab
   const error = C.error ? `<div class="error-box">Could not save: ${esc(C.error)}
     <button type="button" class="link-btn small" data-action="dismiss-error">OK</button></div>` : '';
-  const views = { edit: drawCardEditor, 'edit-daily': drawDailyEditor, time: drawTime, delete: drawDelete };
+  const views = { edit: drawCardEditor, 'edit-daily': drawDailyEditor, time: drawTime, delete: drawDelete, note: drawNote };
   const body = (views[C.view] || drawDay)();
   root.innerHTML = `<div class="calendar-screen" data-view="${C.view}">${error}${body}</div>`;
 }
@@ -271,9 +310,18 @@ function drawDay() {
     </div>
     ${renderDay({
       tile: dailyTile(C.answers),
-      cards: repeatableCards(C.entries, C.answers),
+      cards: throughTheDay(C.entries, C.answers, C.notes),
       missing: notCaptured(C.answers),
-    }, C.expanded)}`;
+    }, C.expanded, (C.notes.find((n) => isPlaying(n.audio_id)) || {}).audio_id || null)}`;
+}
+
+function drawNote() {
+  const n = currentNote();
+  if (!n) { C.view = 'day'; return drawDay(); }
+  return renderNoteEditor(n, {
+    playing: isPlaying(n.audio_id), confirmDelete: C.noteConfirm,
+    title: n.audio_id || n.audio_deleted ? 'Voice note' : 'Note',
+  });
 }
 
 /** One question in an editor (with follow-ups), values from `scope` answers */

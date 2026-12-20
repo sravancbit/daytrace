@@ -8,12 +8,14 @@
      entries  — one per check-in moment          (indexed by day)
      answers  — one per answered/skipped question (indexed by day)
      meta     — small settings, e.g. user_id      (key/value)
+     notes    — voice / typed notes               (indexed by day)   [v2]
+     audio    — raw recordings (Blob), one per note                  [v2]
 
    Tests use a separate database (configureDb('daytrace-test')) so they
    never touch real data.
    ========================================================================= */
 
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let dbName = 'daytrace';
 let dbPromise = null;
 
@@ -39,10 +41,11 @@ function done(request) {
 function open() {
   if (!dbPromise) {
     const request = indexedDB.open(dbName, DB_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
-      // Version 1: initial structure. Future changes add a new version
-      // number and an "if (oldVersion < 2)" block, never edit this one.
+      const oldVersion = event.oldVersion;
+      // Version 1: initial structure. Later versions add their own block
+      // below; existing blocks are never edited.
       if (!db.objectStoreNames.contains('entries')) {
         db.createObjectStore('entries', { keyPath: 'id' }).createIndex('day', 'day');
       }
@@ -51,6 +54,15 @@ function open() {
       }
       if (!db.objectStoreNames.contains('meta')) {
         db.createObjectStore('meta', { keyPath: 'key' });
+      }
+      // Version 2 (Step 3b): voice notes and their recordings
+      if (oldVersion < 2) {
+        if (!db.objectStoreNames.contains('notes')) {
+          db.createObjectStore('notes', { keyPath: 'id' }).createIndex('day', 'day');
+        }
+        if (!db.objectStoreNames.contains('audio')) {
+          db.createObjectStore('audio', { keyPath: 'id' });
+        }
       }
     };
     dbPromise = done(request);
@@ -81,6 +93,11 @@ export async function getByDay(storeName, day) {
 /** Every record in a store */
 export async function getAll(storeName) {
   return done((await store(storeName)).getAll());
+}
+
+/** Remove a record for good (used only for raw recordings) */
+export async function remove(storeName, key) {
+  return done((await store(storeName, 'readwrite')).delete(key));
 }
 
 /** Close the connection (tests use this before deleting the database) */

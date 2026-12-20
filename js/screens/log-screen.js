@@ -7,6 +7,9 @@
      done   "All done for now" + Daily tile, cards, Answer again / Answer skipped
      all    every question on one pane, to review or correct answers
      time   change the check-in's date/time (back/future-dating)
+     voice  recording a voice note (🎤 in the top bar; Stop / Type instead)
+     note   the note just made (or one tapped under "All done"): text
+            auto-saves; ▶ Play; Delete; Done returns to where you were
 
    Which questions to ask, and in what order, is decided in
    js/logic/questions.js. Saving is done by js/storage/repository.js.
@@ -21,8 +24,12 @@ import {
 import { renderQuestion, decodeValue, esc } from '../ui/question-view.js';
 import { renderTimePicker } from '../ui/time-picker.js';
 import { renderDay } from '../ui/timeline-view.js';
-import { dailyTile, repeatableCards } from '../logic/day-view.js';
+import { dailyTile, throughTheDay } from '../logic/day-view.js';
 import { navigate, takeIntent } from '../navigation.js';
+import { startRecording, canRecord } from '../speech/voice-recorder.js';
+import { renderRecording, renderNoteEditor, makeAutosave, clockSecs } from '../ui/note-view.js';
+import { togglePlay, stopPlaying, isPlaying } from '../ui/audio-player.js';
+import { APP_CONFIG } from '../config/app-config.js';
 
 // The 5 repeatable questions "Answer again" asks (shown so it's clear)
 const AGAIN_SUMMARY = 'tasks, focus, mood, physical, appetite';
@@ -53,10 +60,15 @@ export function render(container) {
     expandedCards: new Set(), // timeline cards opened under "All done"
     pendingTime: intent.time || null, // time chosen for the next check-in (Date)
     picker: null,          // time picker selection
-    answers: [], entries: [], activeEntry: null, error: null,
+    answers: [], entries: [], notes: [], activeEntry: null, error: null,
+    // voice notes
+    rec: null, recText: '', recSecs: 0, // the recording in progress
+    noteId: null, note: null, noteConfirm: false, noteMessage: '', noteReturn: 'round',
+    focusNote: false, // put the cursor in the text box after drawing (typed note)
   };
   root.onclick = onClick;
   root.onchange = onChange;
+  root.oninput = onInput;
   root.innerHTML = '<div class="log-screen"><p class="placeholder">Loading…</p></div>';
   run(async () => {
     await reload();
@@ -84,10 +96,29 @@ function run(action) {
 }
 
 async function reload() {
-  const { answers, entries } = await repo.getDay(S.day);
+  const { answers, entries, notes } = await repo.getDay(S.day);
   S.answers = answers;
   S.entries = entries;
+  S.notes = notes;
   S.activeEntry = await repo.getActiveEntry();
+  if (S.noteId) S.note = await repo.getNote(S.noteId);
+}
+
+/** Called by app.js when another tab is opened: finish what is in progress */
+export function leave() {
+  if (!S) return;
+  stopPlaying();
+  autosave.flush();
+  if (S.rec) {
+    const rec = S.rec;
+    const time = S.pendingTime;
+    S.rec = null;
+    // Keep what was said: save it as a note
+    chain = chain.then(async () => {
+      const r = await rec.stop();
+      if (r && (r.text || r.audio)) await repo.saveNote({ text: r.text, source: 'dictation', audio: r.audio, time });
+    }).catch((err) => console.error(err));
+  }
 }
 
 function startRound(mode) {
@@ -256,6 +287,97 @@ async function useCurrentTime() {
   startRound('due');
 }
 
+// ---------- voice notes ---------------------------------------------------
+
+// Saves the note text shortly after typing stops ({ id, text })
+const autosave = makeAutosave(({ id, text }) => repo.updateNoteText(id, text));
+
+/** 🎤: start recording (the microphone stays open afterwards; see voice-recorder.js) */
+async function voiceStart() {
+  if (S.view !== 'voice' && S.view !== 'note') S.noteReturn = S.view;
+  if (!canRecord()) return openNewTypedNote('Recording is not available in this browser. You can type the note.');
+  S.view = 'voice';
+  S.recText = '';
+  S.recSecs = 0;
+  draw();
+  try {
+    S.rec = await startRecording({
+      onText: (text) => { S.recText = text; updateRecordingView(); },
+      onTick: (secs) => { S.recSecs = secs; updateRecordingView(); },
+      onLimit: () => run(voiceStop),
+    });
+  } catch (err) {
+    const why = err && err.name === 'NotAllowedError' ? 'Microphone permission was not given.' : `Microphone not available (${err.message || err}).`;
+    await openNewTypedNote(`${why} You can type the note instead.`);
+  }
+}
+
+/** Update only the live text and timer while recording (no full redraw) */
+function updateRecordingView() {
+  const live = root && root.querySelector('.voice-live');
+  if (live) live.textContent = S.recText || 'Speak now… your words appear here.';
+  const timer = root && root.querySelector('.voice-timer');
+  if (timer) timer.textContent = `${clockSecs(S.recSecs)} / ${clockSecs(APP_CONFIG.voiceNoteMaxSeconds)}`;
+}
+
+/** ■ Stop: save the note straight away, then show it for editing */
+async function voiceStop() {
+  if (!S.rec) return;
+  const rec = S.rec;
+  S.rec = null;
+  const r = await rec.stop();
+  if (!r) return;
+  await ensureEntryDay();
+  const note = await repo.saveNote({ text: r.text, source: 'dictation', audio: r.audio, time: S.pendingTime });
+  S.pendingTime = null;
+  let message = '';
+  if (!r.text && !r.audio) message = 'Nothing was recorded. You can type the note.';
+  else if (!r.text) message = 'No words were recognised. The recording is saved; you can type the text.';
+  await openNote(note.id, message);
+}
+
+/** "Type instead": drop the recording in progress and start a typed note */
+async function voiceType() {
+  if (S.rec) { const rec = S.rec; S.rec = null; await rec.stop(); }
+  await openNewTypedNote('');
+}
+
+async function openNewTypedNote(message) {
+  await ensureEntryDay();
+  const note = await repo.saveNote({ text: '', source: 'typed', time: S.pendingTime });
+  S.pendingTime = null;
+  await openNote(note.id, message);
+  S.focusNote = true;
+}
+
+async function openNote(noteId, message = '') {
+  S.noteId = noteId;
+  S.noteConfirm = false;
+  S.noteMessage = message;
+  S.view = 'note';
+  await reload();
+}
+
+/** Done: save, drop an empty note (no text, no recording), go back */
+async function noteDone() {
+  await autosave.flush();
+  stopPlaying();
+  const note = await repo.getNote(S.noteId);
+  if (note && !note.deleted && !note.text.trim() && !note.audio_id) await repo.deleteNote(note.id);
+  closeNote();
+  await reload();
+}
+
+function closeNote() {
+  S.noteId = null;
+  S.note = null;
+  S.view = S.noteReturn === 'round' && !S.pages.length ? 'done' : S.noteReturn;
+}
+
+async function play(audioId) {
+  await togglePlay(audioId, () => run(() => {}));
+}
+
 // ---------- tap handling --------------------------------------------------
 
 function onClick(e) {
@@ -301,6 +423,18 @@ function onClick(e) {
     case 'edit-entry': return navigate('calendar', { editEntry: el.dataset.entry });
     case 'edit-daily': return navigate('calendar', { editDaily: true, day: S.day });
     case 'answer-again': return run(startAgain);
+    // voice notes
+    case 'voice-start': return run(voiceStart);
+    case 'voice-stop': return run(voiceStop);
+    case 'voice-type': return run(voiceType);
+    case 'edit-note':
+      return run(async () => { await autosave.flush(); S.noteReturn = S.view; await openNote(el.dataset.note); });
+    case 'note-done': return run(noteDone);
+    case 'note-delete': return run(async () => { await autosave.flush(); stopPlaying(); S.noteConfirm = true; });
+    case 'note-delete-cancel': return run(() => { S.noteConfirm = false; });
+    case 'note-delete-confirm':
+      return run(async () => { await repo.deleteNote(S.noteId); closeNote(); await reload(); });
+    case 'play-note': return run(() => play(el.dataset.audio));
     default:
   }
 }
@@ -311,6 +445,13 @@ function onChange(e) {
   }
 }
 
+/** Typing in a note: keep the text and auto-save it (no redraw while typing) */
+function onInput(e) {
+  if (!e.target.matches('[data-note-text]') || !S.noteId) return;
+  if (S.note) S.note.text = e.target.value;
+  autosave.queue({ id: S.noteId, text: e.target.value });
+}
+
 // ---------- drawing -------------------------------------------------------
 
 function draw() {
@@ -318,7 +459,26 @@ function draw() {
   if (!root || !root.querySelector(':scope > .log-screen')) return;
 
   const today = dayKey(now());
+  const error = S.error ? `<div class="error-box">Could not save: ${esc(S.error)}
+    <button type="button" class="link-btn small" data-action="dismiss-error">OK</button></div>` : '';
+
+  // The note editor has its own header
+  if (S.view === 'note' && S.note && !S.note.deleted) {
+    root.innerHTML = `<div class="log-screen" data-view="note">${error}${renderNoteEditor(S.note, {
+      playing: isPlaying(S.note.audio_id), confirmDelete: S.noteConfirm, message: S.noteMessage,
+      title: S.note.audio_id || S.note.audio_deleted ? 'Voice note' : 'Note',
+    })}</div>`;
+    if (S.focusNote) { S.focusNote = false; root.querySelector('[data-note-text]')?.focus(); }
+    return;
+  }
+  if (S.view === 'note') closeNote(); // the note was removed meanwhile
+
   const shownTime = S.activeEntry ? S.activeEntry.time.slice(11, 16) : formatClock(S.pendingTime || now());
+  const tools = S.view === 'time' || S.view === 'voice' ? '' : `
+      <div class="header-tools">
+        <button type="button" class="btn mic-btn" data-action="voice-start" aria-label="Record a voice note">🎤</button>
+        <button type="button" class="link-btn" data-action="toggle-all">${S.view === 'all' ? 'Close' : 'All'}</button>
+      </div>`;
   const header = `
     <header class="screen-header">
       <div>
@@ -326,14 +486,12 @@ function draw() {
         <button type="button" class="sub time-btn" data-action="open-time" aria-label="Change date and time">
           ${esc(shortDate(S.day))} · ${esc(shownTime)} <span aria-hidden="true">✎</span></button>
       </div>
-      ${S.view === 'time' ? '' : `<button type="button" class="link-btn" data-action="toggle-all">${S.view === 'all' ? 'Close' : 'All'}</button>`}
+      ${tools}
     </header>`;
 
-  const error = S.error ? `<div class="error-box">Could not save: ${esc(S.error)}
-    <button type="button" class="link-btn small" data-action="dismiss-error">OK</button></div>` : '';
-
   let body = '';
-  if (S.view === 'round') body = drawRound();
+  if (S.view === 'voice') body = renderRecording({ text: S.recText, secs: S.recSecs, maxSeconds: APP_CONFIG.voiceNoteMaxSeconds });
+  else if (S.view === 'round') body = drawRound();
   else if (S.view === 'done') body = drawDone();
   else if (S.view === 'all') body = drawAll();
   else if (S.view === 'time') body = renderTimePicker(S.picker, today);
@@ -416,10 +574,16 @@ function drawDone() {
     <h2 class="section-title">${esc(dayHeading(S.day, dayKey(now())))}</h2>
     ${renderDay({
       tile: dailyTile(S.answers),
-      cards: repeatableCards(S.entries, S.answers),
+      cards: throughTheDay(S.entries, S.answers, S.notes),
       missing: null, // the questions above already cover what's missing
-    }, S.expandedCards)}
+    }, S.expandedCards, playingAudioId())}
     <p class="hint again-hint">Answer again asks: ${AGAIN_SUMMARY}.</p>`;
+}
+
+/** The audio id of the note now playing, if it is one of this day's notes */
+function playingAudioId() {
+  const n = S.notes.find((x) => isPlaying(x.audio_id));
+  return n ? n.audio_id : null;
 }
 
 function drawAll() {

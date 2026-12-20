@@ -8,7 +8,8 @@
      and the app opens straight onto the Log screen (no start screen).
 
    To add a new screen: create js/screens/<name>-screen.js exporting
-   render(container), import it below, and add it to ROUTES.
+   render(container) (and optionally leave(), called when another screen
+   opens), import it below, and add it to ROUTES.
    ========================================================================= */
 
 import { configureDb } from './storage/db.js';
@@ -48,9 +49,15 @@ function currentRoute() {
   return ROUTES[name] ? name : DEFAULT_ROUTE;
 }
 
+let shownRoute = null;
+
 function showScreen() {
   const route = currentRoute();
   const container = document.getElementById('screen');
+
+  // Let the screen being left finish what it was doing (e.g. save a recording)
+  if (shownRoute && ROUTES[shownRoute].leave) ROUTES[shownRoute].leave();
+  shownRoute = route;
 
   container.innerHTML = '';
   ROUTES[route].render(container);

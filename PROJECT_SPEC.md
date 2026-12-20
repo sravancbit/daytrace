@@ -154,6 +154,10 @@ Two kinds of questions:
 7. Dictation language: **English (India)** (`en-IN`).
 8. Setting to **delete old recordings** is included in Step 3b (text notes are kept).
 
+**Phone test results (iPhone, home-screen app):** recording + dictation together works, but only once if the microphone is released after each note; dictation-only and record-only did not work. Keeping ONE microphone stream open and reusing it works every time, including after leaving the app and coming back.
+**Owner decision (option a):** the app opens the microphone on the first 🎤 tap and keeps it open while DayTrace is open; iPhone shows its orange microphone dot meanwhile. Recording itself happens only between 🎤 and Stop. If the phone ends the microphone, the app asks for it again.
+- The original dictated text is kept unchanged (`transcript_original`) next to the editable text, as test-bed data for later MVPs.
+
 - **One question per screen**: tapping an answer saves it and auto-advances to the next missing question. "All done for now" when nothing is missing.
 - **Skip = "Not now"**: the skipped question comes back in the end-of-day check-in.
 - **Medication time**: hour-only tiles from 6 AM to 7 PM (no minutes). Hours after 7 PM are collapsed (medication is not recommended at night), with an option to expand them. Plus "Skipped (not taken)".

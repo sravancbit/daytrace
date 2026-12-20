@@ -230,6 +230,42 @@ a.btn { display: inline-flex; align-items: center; color: inherit; text-decorati
 .btn.small-primary { min-height: 40px; padding: 6px 16px; }
 .not-captured { margin-top: 24px; }
 
+/* ---- Voice notes ---- */
+.header-tools { display: flex; align-items: center; gap: 6px; }
+.mic-btn { min-width: var(--tap); padding: 6px 10px; font-size: 20px; border-radius: 50%; }
+.voice { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 12px; }
+.voice-state { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0; }
+.voice-timer { margin-left: auto; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rec-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--danger); animation: rec-pulse 1.6s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.voice-live {
+  min-height: 120px; margin: 0; padding: 14px; font-size: 17px; line-height: 1.5;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.voice-stop { min-height: 56px; font-size: 18px; }
+.note-text {
+  width: 100%; box-sizing: border-box; min-height: 150px; padding: 12px;
+  font: inherit; font-size: 17px; line-height: 1.5; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); resize: vertical;
+}
+.note-text:focus, .text-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.note-body { margin: 8px 0 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-card { border-left: 4px solid var(--line); }
+.card-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.card-actions .card-edit { margin-top: 0; }
+.notice { background: var(--accent-soft); border-radius: var(--radius); padding: 10px 12px; font-size: 15px; }
+
+/* ---- Settings ---- */
+.rec-stats { margin: 0 0 10px; }
+.confirm-box { border: 1px solid var(--danger); border-radius: var(--radius); padding: 12px; }
+.confirm-box p { margin-top: 0; }
+.key-row { display: flex; gap: 8px; }
+.text-input {
+  flex: 1; min-width: 0; min-height: var(--tap); padding: 8px 12px; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+
 .error-box {
   border: 1px solid #d9a0a0; background: #fbeeee; color: #8a1f1f;
   border-radius: var(--radius); padding: 12px; margin-bottom: 16px;

@@ -9,6 +9,15 @@
               item      sub-question id (autistic traits only), else null
               value     option id, array of ids (multi), or hour number
               status    "answered" | "skipped" | "skipped_day"
+     Note   — a voice or typed note (Step 3b). Joins the check-in it was
+              made in (same 5-minute rule) but is shown as its own card.
+              text                 editable text
+              transcript_original  dictated text exactly as recognised
+              text_source          "dictation" | "dictation_edited" | "typed" | "none"
+              audio_id             its recording in the audio store, or null
+     Audio  — the raw recording (Blob) of a note. Raw recordings can be
+              removed for good (Settings → delete old recordings);
+              the note's text is kept.
 
    Every record carries user_id (multi-user ready), ISO time with timezone,
    day, created_at, updated_at and deleted (records are never hard-deleted,
@@ -49,10 +58,12 @@ function stamp() {
 
 /** Everything saved for one day (deleted records left out). */
 export async function getDay(day) {
-  const [entries, answers] = await Promise.all([db.getByDay('entries', day), db.getByDay('answers', day)]);
+  const [entries, answers, notes] = await Promise.all([
+    db.getByDay('entries', day), db.getByDay('answers', day), db.getByDay('notes', day)]);
   return {
     entries: entries.filter((e) => !e.deleted),
     answers: answers.filter((a) => !a.deleted),
+    notes: notes.filter((n) => !n.deleted),
   };
 }
 
@@ -109,6 +120,11 @@ export async function setEntryTime(entryId, date) {
   for (const a of answers) {
     Object.assign(a, { day: entry.day, time: entry.time, updated_at: stamp() });
     await db.put('answers', a);
+  }
+  const notes = (await db.getByDay('notes', oldDay)).filter((n) => n.entry_id === entryId);
+  for (const n of notes) {
+    Object.assign(n, { day: entry.day, time: entry.time, updated_at: stamp() });
+    await db.put('notes', n);
   }
   return entry;
 }
@@ -202,7 +218,8 @@ async function deleteEntryIfEmpty(entryId) {
   const entry = await db.get('entries', entryId);
   if (!entry || entry.deleted) return;
   const left = (await db.getByDay('answers', entry.day)).filter((a) => a.entry_id === entryId && !a.deleted);
-  if (!left.length) {
+  const notesLeft = (await db.getByDay('notes', entry.day)).filter((n) => n.entry_id === entryId && !n.deleted);
+  if (!left.length && !notesLeft.length) {
     Object.assign(entry, { deleted: true, updated_at: stamp() });
     await db.put('entries', entry);
   }
@@ -223,14 +240,19 @@ export async function deleteEntry(entryId) {
     Object.assign(a, { deleted: true, updated_at: stamp() });
     await db.put('answers', a);
   }
+  const notes = (await db.getByDay('notes', entry.day)).filter((n) => n.entry_id === entryId && !n.deleted);
+  for (const n of notes) await deleteNote(n.id);
   const active = await db.get('meta', 'active_entry');
   if (active && active.entryId === entryId) await endActiveEntry();
 }
 
-/** Days (e.g. "2026-12-20") that have at least one check-in with answers */
+/** Days (e.g. "2026-12-20") that have at least one answer or note */
 export async function getDaysWithEntries() {
-  const answers = await db.getAll('answers');
-  return new Set(answers.filter((a) => !a.deleted && a.status === 'answered').map((a) => a.day));
+  const [answers, notes] = await Promise.all([db.getAll('answers'), db.getAll('notes')]);
+  return new Set([
+    ...answers.filter((a) => !a.deleted && a.status === 'answered').map((a) => a.day),
+    ...notes.filter((n) => !n.deleted).map((n) => n.day),
+  ]);
 }
 
 /** Correct an existing answer's value. */
@@ -278,4 +300,129 @@ export async function recordSkip(unit, day, status) {
   };
   await db.put('answers', record);
   return record;
+}
+
+// ---------- notes (Step 3b) ------------------------------------------------
+
+/**
+ * Save a new note. Like an answer, it joins the active check-in (5-minute
+ * rule) or starts a new one (at `time` if the user changed the time).
+ *   text        dictated (or empty) text
+ *   source      "dictation" (text came from speech) or "typed"
+ *   audio       { blob, mime, durationSec } or null
+ */
+export async function saveNote({ text = '', source = 'typed', audio = null, time = null } = {}) {
+  const entry = (await getActiveEntry()) || (await createEntry(time));
+  await touchActiveEntry(entry.id);
+  const id = 'n-' + uuid();
+  let audioId = null;
+  if (audio && audio.blob && audio.blob.size) {
+    audioId = 'au-' + uuid();
+    await db.put('audio', {
+      id: audioId, user_id: entry.user_id, note_id: id, day: entry.day,
+      blob: audio.blob, mime: audio.mime || audio.blob.type || '', size: audio.blob.size,
+      created_ms: now().getTime(), created_at: stamp(),
+    });
+  }
+  const note = {
+    id,
+    user_id: entry.user_id,
+    entry_id: entry.id,
+    day: entry.day,
+    // When it was said: now, unless the check-in's time was set by hand
+    time: entry.time_overridden ? entry.time : stamp(),
+    text,
+    transcript_original: source === 'dictation' ? text : '',
+    text_source: text ? source : (source === 'dictation' ? 'none' : 'typed'),
+    language: APP_CONFIG.speechLanguage,
+    audio_id: audioId,
+    audio_mime: audioId ? (audio.mime || audio.blob.type || '') : null,
+    audio_size: audioId ? audio.blob.size : 0,
+    duration_s: audio ? Math.round(audio.durationSec || 0) : 0,
+    audio_deleted: false,
+    created_ms: now().getTime(),
+    created_at: stamp(),
+    updated_at: stamp(),
+    deleted: false,
+    schema_version: SCHEMA_VERSION,
+  };
+  await db.put('notes', note);
+  return note;
+}
+
+/** One note by id (or undefined) */
+export async function getNote(noteId) {
+  return db.get('notes', noteId);
+}
+
+/** Change a note's text (auto-saved while typing). */
+export async function updateNoteText(noteId, text) {
+  const n = await db.get('notes', noteId);
+  if (!n) return null;
+  let source = n.text_source;
+  if (source === 'dictation' || source === 'dictation_edited') {
+    source = text === n.transcript_original ? 'dictation' : 'dictation_edited';
+  } else if (text) {
+    source = 'typed';
+  }
+  Object.assign(n, { text, text_source: source, updated_at: stamp() });
+  await db.put('notes', n);
+  return n;
+}
+
+/** Delete a note (soft delete) and its recording (removed for good). */
+export async function deleteNote(noteId) {
+  const n = await db.get('notes', noteId);
+  if (!n || n.deleted) return;
+  if (n.audio_id) await db.remove('audio', n.audio_id);
+  Object.assign(n, { deleted: true, audio_id: null, updated_at: stamp() });
+  await db.put('notes', n);
+  if (n.entry_id) await deleteEntryIfEmpty(n.entry_id);
+}
+
+/** A note's recording: { blob, mime, size } or undefined */
+export async function getAudio(audioId) {
+  return audioId ? db.get('audio', audioId) : undefined;
+}
+
+/** Recordings older than `days` days (0 = all) */
+async function recordingsOlderThan(days) {
+  const cutoff = now().getTime() - days * 86400000;
+  return (await db.getAll('audio')).filter((a) => days === 0 || a.created_ms < cutoff);
+}
+
+/** How many recordings are kept on this device, and their size: { count, bytes } */
+export async function recordingStats(days = 0) {
+  const list = await recordingsOlderThan(days);
+  return { count: list.length, bytes: list.reduce((s, a) => s + (a.size || 0), 0) };
+}
+
+/**
+ * Remove recordings older than `days` days (0 = all) from this device.
+ * The notes and their text are kept (marked audio_deleted).
+ * Returns { count, bytes } removed.
+ */
+export async function deleteRecordingsOlderThan(days) {
+  const list = await recordingsOlderThan(days);
+  for (const a of list) {
+    await db.remove('audio', a.id);
+    const n = await db.get('notes', a.note_id);
+    if (n && n.audio_id === a.id) {
+      Object.assign(n, { audio_id: null, audio_deleted: true, updated_at: stamp() });
+      await db.put('notes', n);
+    }
+  }
+  return { count: list.length, bytes: list.reduce((s, a) => s + (a.size || 0), 0) };
+}
+
+// ---------- settings -------------------------------------------------------
+
+/** A setting saved on this device (e.g. the Gemini key), or `fallback` */
+export async function getSetting(name, fallback = null) {
+  const row = await db.get('meta', 'setting:' + name);
+  return row ? row.value : fallback;
+}
+
+export async function setSetting(name, value) {
+  await db.put('meta', { key: 'setting:' + name, value });
 }

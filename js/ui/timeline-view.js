@@ -7,10 +7,13 @@
      edit-entry      Edit on a repeatable card       (data-entry)
      answer-again    Answer again (new repeatable answers)
      answer-missing  tap a not-captured question     (data-key)
+     edit-note       Edit on a note card             (data-note)
+     play-note       ▶ Play on a note card           (data-audio)
    Collapsed tiles/cards show concerns (adverse answers) first.
    ========================================================================= */
 
 import { esc } from './question-view.js';
+import { renderPlayButton } from './note-view.js';
 
 function line(l) {
   return `<li class="tl-line ${l.adverse ? 'adverse' : ''}">
@@ -51,9 +54,37 @@ export function renderDailyTile(tile, expanded) {
     </article>`;
 }
 
-/** cards from day-view.js repeatableCards(); expanded = Set of entry ids */
-export function renderRepeatableCards(cards, expanded) {
+const NOTE_PREVIEW_CHARS = 140;
+
+/** A voice / typed note card: time, text (shortened when collapsed), Edit, ▶ Play */
+function renderNoteCard(c, expanded, playing) {
+  const n = c.note;
+  const open = expanded.has(n.id);
+  const long = n.text.length > NOTE_PREVIEW_CHARS;
+  const text = !n.text ? '<p class="tl-more">No text yet.</p>'
+    : `<p class="note-body">${esc(open || !long ? n.text : n.text.slice(0, NOTE_PREVIEW_CHARS).trimEnd() + '…')}</p>`;
+  return `
+    <article class="card note-card" data-note="${esc(n.id)}">
+      <div class="card-head">
+        <span class="card-time">${esc(c.clock)}</span>
+        <span class="card-title">${n.audio_id || n.audio_deleted ? 'Voice note' : 'Note'}</span>
+        ${toggle(n.id, open, long)}
+      </div>
+      ${text}
+      <div class="card-actions">
+        <button type="button" class="skip-btn card-edit" data-action="edit-note" data-note="${esc(n.id)}">Edit</button>
+        ${renderPlayButton(n.audio_id, playing === n.audio_id)}
+      </div>
+    </article>`;
+}
+
+/**
+ * items from day-view.js throughTheDay() (answer cards + note cards);
+ * expanded = Set of entry / note ids; playing = audio id now playing
+ */
+export function renderRepeatableCards(cards, expanded, playing = null) {
   const list = cards.map((c) => {
+    if (c.kind === 'note') return renderNoteCard(c, expanded, playing);
     const open = expanded.has(c.entry.id);
     return `
       <article class="card" data-entry="${esc(c.entry.id)}">
@@ -87,10 +118,13 @@ export function renderNotCaptured(items) {
     </section>`;
 }
 
-/** The whole day: Daily tile, repeatable cards, not captured (missing = null hides it) */
-export function renderDay({ tile, cards, missing }, expanded) {
+/**
+ * The whole day: Daily tile, "Through the day" (answer + note cards),
+ * not captured (missing = null hides it). playing = audio id now playing.
+ */
+export function renderDay({ tile, cards, missing }, expanded, playing = null) {
   return `
     <div class="timeline">${renderDailyTile(tile, expanded)}</div>
-    ${renderRepeatableCards(cards, expanded)}
+    ${renderRepeatableCards(cards, expanded, playing)}
     ${missing ? renderNotCaptured(missing) : ''}`;
 }

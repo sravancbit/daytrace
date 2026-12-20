@@ -7,6 +7,7 @@
                  the latest answer for each question (no time shown)
      repeatable  answered several times a day → one card per time they
                  were answered (per check-in), with the time
+   Notes (voice / typed) get their own card among the repeatable cards.
 
    Lines merge follow-ups, e.g. "Sleep: 4 Good (7 h)",
    "Physical: Noticeable (Headache, Dry mouth)". A line is adverse (a
@@ -81,9 +82,20 @@ export function repeatableCards(entries, answers) {
     .sort((a, b) => (a.time < b.time ? -1 : 1))
     .map((entry) => {
       const lines = linesFor(repeatableUnits(), answers.filter((a) => a.entry_id === entry.id));
-      return { entry, clock: entry.time.slice(11, 16), lines, adverse: lines.filter((l) => l.adverse) };
+      return { kind: 'answers', entry, time: entry.time, clock: entry.time.slice(11, 16), lines, adverse: lines.filter((l) => l.adverse) };
     })
     .filter((card) => card.lines.length > 0);
+}
+
+/** Note cards: { kind: 'note', note, time, clock }. Notes are never concerns. */
+export function noteCards(notes) {
+  return notes.map((note) => ({ kind: 'note', note, time: note.time, clock: note.time.slice(11, 16) }));
+}
+
+/** "Through the day": answer cards and note cards together, earliest first */
+export function throughTheDay(entries, answers, notes = []) {
+  return [...repeatableCards(entries, answers), ...noteCards(notes)]
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : (a.kind === 'note' ? 1 : -1)));
 }
 
 /**

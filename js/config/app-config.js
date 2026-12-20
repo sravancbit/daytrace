@@ -21,4 +21,11 @@ export const APP_CONFIG = {
   eveningStartHour: 18,
   // …or this many hours after the logged medication time, if that is earlier
   wearOffHoursAfterMedication: 8,
+
+  // Voice notes: longest recording (seconds) and dictation language
+  voiceNoteMaxSeconds: 180,
+  speechLanguage: 'en-IN',
+
+  // Settings → "Delete old recordings": choices in days (0 = all recordings)
+  recordingCleanupChoices: [30, 7, 0],
 };
