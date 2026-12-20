@@ -1,0 +1,105 @@
+# DayTrace – Medication Effects Journal
+
+Living spec. Every agreed decision is recorded here; it becomes the basis of the final "master prompt".
+
+## Working agreement
+- Build in MVPs; move to the next MVP only once the current one works as expected.
+- Within an MVP, go step by step: discuss the step's spec, get owner approval, then build.
+- Do not assume — ask the owner (business owner) for any product decision.
+
+## Product pivot (agreed before Step 2 build)
+Capture is split into two simple ways instead of AI-interpreting free speech:
+1. **Category selections**: every category is captured by tapping from fixed options.
+2. **Voice notes (optional)**: spoken, converted to text and stored as text, for later use (e.g. MVP2 summaries).
+
+Sub-decisions of the pivot are pending (see Open questions). The build plan below will be re-numbered once they're settled.
+
+## MVP1 build plan (before pivot re-numbering)
+| # | Step | Status |
+|---|------|--------|
+| 0 | Foundations (platform, hosting, storage, privacy) | Decided |
+| 1 | Category definitions & value scales | Decided |
+| 2 | App skeleton + hosting, opens on phone | Built, awaiting owner test on phone |
+| 3 | Logging: category selections + optional voice note, auto timestamp, override, edit/delete | – |
+| 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
+| 5 | "Missing info" prompts at log time | – |
+| 6 | Calendar view retrieval | – |
+| 7 | Voice date search | – |
+| 8 | Daily check-in reminder at user-set time | – |
+| 9 | Settings + export/backup | – |
+| 10 | MVP1 acceptance test + updated master prompt | – |
+
+## Step 0 decisions
+| Topic | Decision |
+|-------|----------|
+| Platform | Web app first (HTML), iOS later |
+| Mobile access | Test on phone via a URL AND make small edits from phone: code in GitHub, hosted free on GitHub Pages |
+| Repo | Public GitHub repo named `daytrace` (free GitHub Pages). Owner creates the empty repo; code pushed from the PC. No personal data or keys in the code |
+| Data storage | On-device only (browser storage / IndexedDB) for MVP1, with export for backup. Cloud sync revisited for iOS / MVP2 |
+| Speech-to-text | Free browser Web Speech API (Safari iOS, Chrome). Behind a swappable "speech provider" layer → Whisper/Deepgram later |
+| AI | Gemini API free tier approved by owner (OK with free-tier data terms). After the pivot, likely not needed in MVP1; kept for MVP2. Claude Pro / Gemini Pro chat subscriptions do not include API access |
+| Daily reminder | Web MVP: in-app prompt when app is opened after the set time. True push notifications in the native iOS app |
+| Users | Single user (owner only), no login, for MVP1 and MVP2 |
+| Medication | One medication, once per day |
+
+## Code quality requirement
+- Code must be clearly segregated, readable and easy to edit, so the owner can understand it later or hand it to another developer.
+- Plain HTML/CSS/JavaScript, no framework, no build step: editable directly on GitHub from a phone.
+- One file per job, all category definitions in a single editable file (categories.js), comments explaining "why", a README.
+
+## Step 1 decisions (categories)
+- Multiple logs/day: every value kept with its timestamp (a timeline). A category is "captured for the day" once it has at least one value.
+- "Missing" means missing for the day so far.
+- Wear-off: not asked until end of day (typically 8–10 h after medication; medication is taken early morning).
+- Medication time (and sleep): asked first thing each morning if not yet logged.
+- Autistic traits: missing ones asked only once, in the end-of-day check-in (keeps effort low).
+- "Skipped today" medication days serve as the unmedicated baseline for later comparison (MVP2).
+- Owner context: also has high-functioning autism; wants to track whether autistic traits increase as ADHD symptoms become better controlled.
+
+| Category | Values |
+|---|---|
+| a. Starting tasks | 1 Couldn't start · 2 Very hard · 3 Took effort · 4 Fairly easy · 5 Effortless |
+| b. Focus feel | Scattered · Easily distracted · Mostly focused · Locked in · Hyperfocused (stuck) |
+| c. Physical & sensory | Overall: None · Mild · Noticeable · Strong. Symptom tags (multi-select): appetite loss, dry mouth, headache, racing heart, jittery, tired/sleepy, stomach upset, sound/light sensitivity, jaw clenching, sweating, dizziness, skin picking/nail biting/tics, other |
+| d. Mood & affect | Low/sad · Flat/numb · Tearful · Irritable · Anxious · Neutral · Good · Elevated/wired |
+| e. Wear-off feel | Not yet · Smooth/gradual · Noticeable dip · Crash/rebound + approx time |
+| f. Medication time | Clock time, or "Skipped today" |
+| g. Sleep (last night) | Quality 1–5 + approx hours |
+| h. Appetite | Normal · Reduced · Skipped a meal · Had to force myself to eat |
+| i. Autistic traits | Each rated Less than usual · Usual · More than usual: sensory sensitivity, need for routine/transitions, social energy, masking effort, repetitive thoughts/stimming. Overload events: None · Close to overload · Shutdown · Meltdown |
+
+## Step 2 decisions (skeleton)
+- App name: **DayTrace**.
+- Calm, low-stimulation, minimalistic UI; muted colours, large tap targets, no flashy animation; follows phone light/dark mode.
+- Three screens with bottom tabs: Log · Calendar · Settings.
+- Installable via Add to Home Screen (PWA manifest + icon).
+- Folder layout approved (index.html, manifest.json, README.md, css/, js/app.js, js/config/categories.js, js/storage/, js/speech/, js/screens/). js/ai/ deferred if AI is dropped from MVP1.
+
+## Pivot decisions
+- Gemini stays in MVP1 as a **speech-to-text option**, used only when necessary; its output also serves as test-bed data for later MVPs.
+- Capture must have **minimum friction and minimum taps**. No start/splash/intro screens or other unnecessary screens.
+- A log can be only a voice note, with no selections.
+- Voice date search stays in MVP1.
+
+## Capture flow decisions
+- App opens straight onto the Log screen. Taps auto-save (no Save button). Taps within 5 minutes are grouped into one entry.
+- Missing categories first; morning items (medication, sleep) and evening items (wear-off, autistic traits) surface at the right time.
+- Tap a selected value again to undo; tap the time to back/future-date.
+- Always-visible mic button; a log can be voice-only.
+- **Skip** button always present on every question.
+- **Back** button to return to the previous question.
+- **"All questions" view**: every question on one pane, to review/change answers.
+- **Medication time**: tappable time values shown on screen, never a dropdown.
+
+## Voice decisions
+- Raw audio recordings kept on the device (test-bed data), with a setting to delete old recordings.
+- Speech-to-text order: (1) browser speech recognition, which on iPhone Safari is Apple's own dictation engine; (2) iOS keyboard dictation (Siri dictation mic) into the note's text box as a manual fallback; (3) Gemini, automatically if (1) fails and via a manual "re-transcribe with Gemini" button.
+- A web page cannot call Siri directly. The native iOS app (later) will use Apple's Speech framework.
+- To test on the phone in Step 3: speech recognition in home-screen (standalone) mode, and recording audio at the same time as live recognition.
+
+- **One question per screen**: tapping an answer saves it and auto-advances to the next missing question. "All done for now" when nothing is missing.
+- **Skip = "Not now"**: the skipped question comes back in the end-of-day check-in.
+- **Medication time**: hour-only tiles from 6 AM to 7 PM (no minutes). Hours after 7 PM are collapsed (medication is not recommended at night), with an option to expand them. Plus "Skipped (not taken)".
+
+## Repo
+- https://github.com/sravancbit/daytrace (public). Commits use the GitHub no-reply address so no personal email is public.

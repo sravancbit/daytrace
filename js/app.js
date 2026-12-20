@@ -1,0 +1,48 @@
+/* =========================================================================
+   app.js — starts DayTrace and switches between screens.
+
+   How navigation works:
+   - Each tab is a link like "#log". When the part after "#" changes,
+     we draw the matching screen into <main id="screen">.
+   - Using "#" addresses means the phone's back gesture also works,
+     and the app opens straight onto the Log screen (no start screen).
+
+   To add a new screen: create js/screens/<name>-screen.js exporting
+   render(container), import it below, and add it to ROUTES.
+   ========================================================================= */
+
+import * as logScreen from './screens/log-screen.js';
+import * as calendarScreen from './screens/calendar-screen.js';
+import * as settingsScreen from './screens/settings-screen.js';
+
+// Route name (the part after "#") → screen module
+const ROUTES = {
+  log: logScreen,
+  calendar: calendarScreen,
+  settings: settingsScreen,
+};
+
+const DEFAULT_ROUTE = 'log';
+
+function currentRoute() {
+  const name = location.hash.replace('#', '');
+  return ROUTES[name] ? name : DEFAULT_ROUTE;
+}
+
+function showScreen() {
+  const route = currentRoute();
+  const container = document.getElementById('screen');
+
+  container.innerHTML = '';
+  ROUTES[route].render(container);
+
+  // Highlight the active tab
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.route === route);
+  });
+
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', showScreen);
+showScreen();
