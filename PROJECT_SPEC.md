@@ -101,5 +101,27 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 - **Skip = "Not now"**: the skipped question comes back in the end-of-day check-in.
 - **Medication time**: hour-only tiles from 6 AM to 7 PM (no minutes). Hours after 7 PM are collapsed (medication is not recommended at night), with an option to expand them. Plus "Skipped (not taken)".
 
+## Data model (approved)
+- Local database: IndexedDB on the device (works offline).
+- Records: **Entry** (check-in moment; taps within 5 min grouped), **Answer** (one record per answered/skipped question: category, item, value id, status), **Voice note** (transcript, transcript_source apple/gemini/typed, audio_id, duration), **Audio** (raw recording blob).
+- Values stored as stable option ids; labels and numeric scores added at export.
+- Every record: unique id, `user_id`, ISO timestamp with timezone offset, `day`, `created_at`, `updated_at`, `deleted` (soft delete) — ready for cloud sync.
+- Skips recorded as `status: "skipped"`.
+- **Day boundary = midnight** (regular calendar day).
+- Exports (Step 9): JSON (full), CSV one-row-per-answer, CSV one-row-per-day.
+
+## Scaling principle (owner requirement)
+- Always build as if multiple users will use the app: every record carries `user_id`; no single-user assumptions in code or data.
+- Only real authentication (login) is deferred to a later MVP.
+
+## Backup (owner requirement)
+- Data must be backed up **immediately and automatically**, with no user action.
+- **Destination: owner's Google Drive** (no new provider). Supabase rejected. Audio recordings also backed up to Google Drive.
+- Method pending: Apps Script bridge (proposed) vs direct Google sign-in from the app; data as a Google Sheet (proposed) vs JSON files.
+
+## Testing targets
+- Windows desktop (Chrome/Edge) and iOS.
+- iOS testing during MVP1 = **home-screen web app** (option a). Native wrapper (Capacitor) considered after MVP1 acceptance.
+
 ## Repo
 - https://github.com/sravancbit/daytrace (public). Commits use the GitHub no-reply address so no personal email is public.
