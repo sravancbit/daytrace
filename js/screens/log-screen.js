@@ -254,7 +254,11 @@ function onClick(e) {
     case 'toggle-hours':
       return run(() => { S.expanded.has(key) ? S.expanded.delete(key) : S.expanded.add(key); });
     case 'back':
-      return run(() => { if (S.pageIndex > 0) S.pageIndex--; });
+      return run(() => {
+        // From "All done", Back returns to the last question screen
+        if (S.view === 'done') { if (S.pages.length) { S.view = 'round'; S.pageIndex = S.pages.length - 1; } }
+        else if (S.pageIndex > 0) S.pageIndex--;
+      });
     case 'next': return run(next);
     case 'again': return run(() => startRound('again'));
     case 'continue': return run(async () => { await reload(); startRound('due'); });
@@ -368,6 +372,9 @@ function drawDone() {
   else if (sum.skipped) main = `<button type="button" class="btn primary" data-action="continue">Answer skipped (${sum.skipped})</button>`;
   const later = sum.laterToday
     ? `<p class="hint">Evening questions appear from ${esc(hourLabel(Math.ceil(eveningStartHour(S.answers))))}.</p>` : '';
+  // Back is only possible if questions were shown in this visit
+  const back = S.pages.length
+    ? `<nav class="pager"><button type="button" class="btn" data-action="back">‹ Back</button></nav>` : '';
   return `
     <div class="done">
       <p class="done-title">All done for now ✓</p>
@@ -376,7 +383,8 @@ function drawDone() {
         ${main}
         <button type="button" class="btn" data-action="again">Check in again</button>
       </div>
-    </div>`;
+    </div>
+    ${back}`;
 }
 
 function drawAll() {

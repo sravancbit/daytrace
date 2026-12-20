@@ -190,6 +190,33 @@ export const STEP3_UI_TESTS = [
     },
   },
   {
+    name: 'All done screen has ‹ Back, returning to the last question screen with answers kept',
+    run: async () => {
+      await loadApp();
+      await answerScreen1();
+      await answerScreen2();
+      assertEq(view(), 'done', 'view');
+      await act('back');
+      assertEq(view(), 'round', 'back to questions');
+      assertEq(questionKeys(), SCREEN2, 'last screen');
+      assert(isSelected('mood', 'good'), 'answer still selected');
+      await act('back');
+      assertEq(questionKeys(), SCREEN1, 'and back again to screen 1');
+    },
+  },
+  {
+    name: 'Skip / Not today look like buttons (visible border) and are easy to tap (≥ 36px)',
+    run: async () => {
+      await loadApp();
+      for (const b of $$('.skip-btn')) {
+        const cs = getComputedStyle(b);
+        assert(parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== 'none', `"${b.textContent}" has no border`);
+        assert(b.getBoundingClientRect().height >= 36, `"${b.textContent}" is ${b.getBoundingClientRect().height}px tall`);
+      }
+      assertEq($$('.skip-btn').length, 8, 'two per question on the first screen');
+    },
+  },
+  {
     name: 'Check in again saves NEW readings (timeline), not corrections',
     run: async () => {
       await loadApp();

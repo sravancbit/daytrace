@@ -69,8 +69,8 @@ export function renderQuestion(unit, opts = {}) {
 
   const skipButtons = showSkip ? `
     <div class="q-skip">
-      <button type="button" class="link-btn small" data-action="skip" data-key="${esc(unit.key)}">Skip</button>
-      <button type="button" class="link-btn small" data-action="skip-day" data-key="${esc(unit.key)}">Not today</button>
+      <button type="button" class="skip-btn" data-action="skip" data-key="${esc(unit.key)}">Skip</button>
+      <button type="button" class="skip-btn" data-action="skip-day" data-key="${esc(unit.key)}">Not today</button>
     </div>` : '';
 
   return `
