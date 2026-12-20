@@ -20,8 +20,17 @@ All logs stay **on the device** (browser storage). Nothing is sent to a server e
 | `js/config/categories.js` | **Every question and answer option. Edit here to change what is asked** |
 | `js/config/app-config.js` | App-wide numbers (grouping window, medication hours) |
 | `js/screens/` | One file per screen: Log, Calendar, Settings |
+| `js/logic/questions.js` | **Which questions are asked, when, and in what order** (evening rule, skips, follow-ups) |
+| `js/logic/time.js` | Date/time helpers (local day, timezone-aware timestamps) |
+| `js/storage/db.js` | Low-level on-device database (IndexedDB) |
+| `js/storage/repository.js` | Saving/reading entries and answers (the data model) |
+| `js/ui/` | Drawing pieces: one question, the time picker |
+| `js/boot-check.js` | Shows startup errors on screen instead of a blank page |
+| `check.html` | Device check page: what this phone/browser supports |
+| `tests/` | Automated tests (open `/tests/`) |
+| `tools/` | Local server and test runner for Windows |
 
-These folders are added in later steps: `js/storage/` (saving logs on device) and `js/speech/` (speech-to-text: browser engine, then Gemini).
+Added in later steps: `js/speech/` (speech-to-text) and `js/backup/` (Google Drive backup).
 
 ## Editing
 There are no build tools. Edit any file, including from the GitHub website or app on a phone, commit, and GitHub Pages republishes in about a minute.
@@ -34,7 +43,14 @@ Then open http://localhost:8080/
 
 ## Tests
 Open **`/tests/`** in any browser: locally at http://localhost:8080/tests/ or live at https://sravancbit.github.io/daytrace/tests/.
-It runs every automated check and shows PASS/FAIL per test. The tests live in `tests/tests.js`; add new ones as features are built. Run them before and after every change.
+It runs every automated check and shows PASS/FAIL per test. Tests use a **separate test database**, so running them on your phone never touches your real data.
+
+From Windows, with the local server running:
+```
+powershell -ExecutionPolicy Bypass -File tools\run-tests.ps1
+powershell -ExecutionPolicy Bypass -File tools\run-tests.ps1 -Url https://sravancbit.github.io/daytrace/tests/
+```
+Test files: `tests/tests.js` (Step 2 + runner), `tests/step3-*.tests.js` (logic, data, screen). Add a file per step. Run them before and after every change.
 
 ## Rules for changing categories
 - Labels can be renamed any time.
