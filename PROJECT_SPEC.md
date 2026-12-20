@@ -117,11 +117,15 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 ## Backup (owner requirement)
 - Data must be backed up **immediately and automatically**, with no user action.
 - **Destination: owner's Google Drive** (no new provider). Supabase rejected. Audio recordings also backed up to Google Drive.
-- Method pending: Apps Script bridge (proposed) vs direct Google sign-in from the app; data as a Google Sheet (proposed) vs JSON files.
+- **Method: Google Apps Script bridge.** A small script deployed in the owner's Google account receives each change from the app and writes it to Sheets/Drive. Fully hands-free after one-time setup. Script URL + shared secret are entered in app Settings, never in code.
+- **Format: Google Sheet "DayTrace data"** (tabs: Entries, Answers, Voice notes; one row per answer) **plus Drive folder "DayTrace/audio"** for recordings.
+- App saves on device first, syncs immediately in the background, retries automatically when offline.
+- Sync code sits behind a swappable "backup provider" layer.
+- ⚠️ **REVISIT LATER (owner request):** Apps Script is per-user. When real login / multi-user arrives, replace it with in-app Google sign-in or a proper backend.
 
 ## Testing targets
 - Windows desktop (Chrome/Edge) and iOS.
 - iOS testing during MVP1 = **home-screen web app** (option a). Native wrapper (Capacitor) considered after MVP1 acceptance.
 
 ## Repo
-- https://github.com/sravancbit/daytrace (public). Commits use the GitHub no-reply address so no personal email is public.
+- https://github.com/sravancbit/daytrace (public; owner briefly made it private, reverted because free GitHub Pages needs public). Commits use the GitHub no-reply address so no personal email is public.
