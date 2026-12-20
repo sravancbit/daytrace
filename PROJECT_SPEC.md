@@ -144,6 +144,16 @@ Two kinds of questions:
 - A web page cannot call Siri directly. The native iOS app (later) will use Apple's Speech framework.
 - To test on the phone in Step 3: speech recognition in home-screen (standalone) mode, and recording audio at the same time as live recognition.
 
+### Step 3b decisions (owner, voice notes)
+1. Phone check first: a test on check.html shows whether the iPhone home-screen app can record audio AND run Apple dictation at the same time. If not: record first, then text via keyboard mic (or Gemini later).
+2. 🎤 button in the Log screen's top bar (reachable from every question screen and "All done").
+3. Tap to start, tap to stop, 3-minute limit. Text appears in an editable box and auto-saves (no Save button). Typing a note is also possible.
+4. Each note is its own card in "Through the day" with its time, **Edit**, and **▶ Play** if a recording exists. Notes are never flagged as concerns.
+5. (a) A note made within 5 minutes of tapped answers joins that check-in (same entry) but is still shown as its own note card.
+6. Gemini: only a **placeholder** for the API key in Settings (stored on the device only). No Gemini call is built until the owner adds a key and testing shows it is needed.
+7. Dictation language: **English (India)** (`en-IN`).
+8. Setting to **delete old recordings** is included in Step 3b (text notes are kept).
+
 - **One question per screen**: tapping an answer saves it and auto-advances to the next missing question. "All done for now" when nothing is missing.
 - **Skip = "Not now"**: the skipped question comes back in the end-of-day check-in.
 - **Medication time**: hour-only tiles from 6 AM to 7 PM (no minutes). Hours after 7 PM are collapsed (medication is not recommended at night), with an option to expand them. Plus "Skipped (not taken)".

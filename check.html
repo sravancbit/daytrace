@@ -57,5 +57,115 @@
       add('Checked at', new Date().toString());
     }, 2500);
   </script>
+
+  <!--
+    Voice test (Step 3b): can this device record audio AND run Apple
+    dictation at the same time? Run it from the home-screen app
+    (Settings → Device check), because that mode is what matters.
+  -->
+  <h1 style="margin-top:28px">Voice test</h1>
+  <p>Tap a test, say a sentence, then tap <b>Stop</b>. Run all three, then screenshot this section.</p>
+  <p>
+    <button type="button" class="vt" onclick="voiceTest('both')">1. Record + dictation together</button>
+    <button type="button" class="vt" onclick="voiceTest('dictation')">2. Dictation only</button>
+    <button type="button" class="vt" onclick="voiceTest('record')">3. Record only</button>
+  </p>
+  <p><button type="button" id="vt-stop" onclick="voiceStop()" disabled>Stop</button> <span id="vt-status"></span></p>
+  <p id="vt-live" style="color:#555"></p>
+  <table id="vt-results"></table>
+  <p><a href="./">‹ Back to DayTrace</a></p>
+  <style>
+    .vt, #vt-stop { font: inherit; padding: 10px 14px; margin: 4px 0; border-radius: 10px; border: 1px solid #888; background: #f4f4f4; display: block; width: 100%; text-align: left; }
+    #vt-stop { text-align: center; background: #fbe9e7; }
+  </style>
+  <script>
+    var vt = null; // the running test
+    function vtRow(name, value, good) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + name + '</td><td class="' + (good === undefined ? '' : (good ? 'ok' : 'bad')) + '">' + value + '</td>';
+      document.getElementById('vt-results').appendChild(tr);
+      return tr;
+    }
+    function vtStatus(text) { document.getElementById('vt-status').textContent = text; }
+
+    function voiceTest(kind) {
+      if (vt) return;
+      vt = { kind: kind, text: '', errors: [], chunks: [], started: Date.now(), ended: 0 };
+      document.getElementById('vt-live').textContent = '';
+      document.getElementById('vt-stop').disabled = false;
+      vtStatus('Starting…');
+      var wantRec = kind !== 'dictation', wantSr = kind !== 'record';
+      var startSr = function () {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { vt.errors.push('no speech recognition'); return; }
+        try {
+          var r = new SR();
+          r.lang = 'en-IN'; r.continuous = true; r.interimResults = true;
+          r.onresult = function (e) {
+            var finalText = '', interim = '';
+            for (var i = 0; i < e.results.length; i++) {
+              if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+            }
+            vt.text = (finalText + ' ' + interim).trim();
+            document.getElementById('vt-live').textContent = '“' + vt.text + '”';
+          };
+          r.onerror = function (e) { vt && vt.errors.push('dictation: ' + e.error); };
+          r.onend = function () { if (vt) vt.ended = Date.now(); };
+          r.start();
+          vt.sr = r;
+        } catch (e) { vt.errors.push('dictation start: ' + e); }
+      };
+      var go = function () { if (wantSr) startSr(); vtStatus('Listening… speak now'); };
+      if (!wantRec) return go();
+      if (!(navigator.mediaDevices && window.MediaRecorder)) { vt.errors.push('no recording support'); return go(); }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        vt.stream = stream;
+        try {
+          var m = new MediaRecorder(stream);
+          m.ondataavailable = function (e) { if (e.data && e.data.size) vt.chunks.push(e.data); };
+          m.start(1000);
+          vt.rec = m;
+        } catch (e) { vt.errors.push('recorder start: ' + e); }
+        go();
+      }, function (e) { vt.errors.push('microphone: ' + (e.name || e)); go(); });
+    }
+
+    function voiceStop() {
+      if (!vt) return;
+      var t = vt; vt = null;
+      document.getElementById('vt-stop').disabled = true;
+      vtStatus('Finishing…');
+      if (t.sr) try { t.sr.stop(); } catch (e) {}
+      var finish = function () {
+        var names = { both: '1. Record + dictation', dictation: '2. Dictation only', record: '3. Record only' };
+        var secs = ((Date.now() - t.started) / 1000).toFixed(1);
+        vtRow('<b>' + names[t.kind] + '</b>', secs + ' s · ' + ((navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'home-screen app' : 'browser tab'));
+        if (t.kind !== 'record') {
+          vtRow('Dictation text', t.text ? '“' + t.text + '”' : 'NONE', !!t.text);
+          if (t.ended) vtRow('Dictation stopped by itself after', ((t.ended - t.started) / 1000).toFixed(1) + ' s');
+        }
+        if (t.kind !== 'dictation') {
+          var size = 0; for (var i = 0; i < t.chunks.length; i++) size += t.chunks[i].size;
+          var type = t.rec ? t.rec.mimeType : '';
+          var row = vtRow('Recording', size ? Math.round(size / 1024) + ' KB · ' + (type || 'unknown type') : 'NONE', size > 0);
+          if (size) {
+            var a = document.createElement('audio');
+            a.controls = true; a.src = URL.createObjectURL(new Blob(t.chunks, { type: type }));
+            row.lastChild.appendChild(document.createElement('br')); row.lastChild.appendChild(a);
+          }
+        }
+        if (t.errors.length) vtRow('Errors', t.errors.join('<br>'), false);
+        vtStatus('Done. Play the recording (if any) to check it.');
+        document.getElementById('vt-live').textContent = '';
+      };
+      if (t.rec && t.rec.state !== 'inactive') {
+        t.rec.onstop = function () { if (t.stream) t.stream.getTracks().forEach(function (x) { x.stop(); }); setTimeout(finish, 300); };
+        t.rec.stop();
+      } else {
+        if (t.stream) t.stream.getTracks().forEach(function (x) { x.stop(); });
+        setTimeout(finish, 800);
+      }
+    }
+  </script>
 </body>
 </html>
