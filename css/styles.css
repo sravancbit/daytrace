@@ -271,6 +271,9 @@ a.btn { display: inline-flex; align-items: center; color: inherit; text-decorati
 .setup-steps .key-row, .setup-steps .text-input { margin-top: 6px; }
 .setup-steps > li > .text-input { width: 100%; box-sizing: border-box; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; }
+.pw { margin: 6px 0 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.pw-actions { margin: 0; align-items: center; }
+.actions.row.pw-actions .btn { flex: 0 0 auto; }
 
 /* ---- Settings ---- */
 .rec-stats { margin: 0 0 10px; }

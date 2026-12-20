@@ -283,7 +283,7 @@ export const STEP3C_TESTS = [
       const fake = await useFake();
       await loadApp('#settings', { now: '2026-12-20T10:00' });
       await waitFor(() => $('#backup-password'), 'setup steps');
-      const pw = $('#backup-password').value;
+      const pw = $('#backup-password').textContent.trim();
       assert(/^[a-z]+(-[a-z]+){5}$/.test(pw), pw);
       assert($('a[href$="apps-script/SETUP.md"]'), 'guide link');
       // The script was set up with this password
@@ -379,6 +379,32 @@ export const STEP3C_TESTS = [
       assert($('.notice').textContent.includes('Deleted 1 recording'), $('.notice').textContent);
       assertEq((await readStore('audio')).length, 0, 'deleted from the phone');
       assert(fake.env.paths().some((p) => p.endsWith('.m4a')), 'Drive copy kept');
+    },
+  },
+  {
+    name: 'Delete old recordings with some backed up and some not: only the backed-up ones go',
+    run: async () => {
+      await useFake();
+      await resetAppDb();
+      let waitingNote;
+      await withRepo('2026-11-01T09:00', async () => {
+        await repo.saveNote({ text: 'backed up', source: 'dictation', audio: audioBlob('aaaa') });
+        await backup.connect(URL, FAKE_PASSWORD);
+        await backup.syncNow();
+        await backup.disconnect(); // backup off: the next recording is not backed up
+        at('2026-11-02T09:00');
+        await repo.endActiveEntry();
+        waitingNote = await repo.saveNote({ text: 'not backed up', source: 'dictation', audio: audioBlob('bbbb') });
+        // Mark the first one as backed up again (as if the connection stayed on for it)
+        for (const a of await db.getAll('audio')) if (a.note_id !== waitingNote.id) await db.put('backup', { key: `audio:${a.id}`, fileId: 'f' });
+      });
+      await loadApp('#settings', { now: '2026-12-20T10:00', fresh: false });
+      await waitFor(() => $('.rec-stats'), 'stats');
+      $('[data-action="cleanup-choose"][data-days="30"]').click(); await sleep(250);
+      assert($('.confirm-box').textContent.includes('1 not yet backed up will be kept'), $('.confirm-box').textContent);
+      await act('cleanup-confirm', null, 300);
+      const left = await readStore('audio');
+      assertEq(left.map((a) => a.note_id), [waitingNote.id], 'the not-backed-up recording is kept');
     },
   },
   {

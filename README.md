@@ -7,7 +7,7 @@ It uses one-tap answers plus optional voice notes. It's a plain web app that ope
 - **Product decisions:** see [PROJECT_SPEC.md](PROJECT_SPEC.md)
 
 ## Privacy
-All logs stay **on the device** (browser storage). Recordings stay on the device. Dictation uses the browser's own speech recognition (on iPhone, Apple dictation, which may process speech on Apple's servers). Gemini is not used yet; Settings only has a placeholder for its key, which is saved on the device and never in this code.
+Everything is saved **on the device** first (browser storage). If backup is set up (Settings), it is copied to **your own Google Drive** through a script in your Google account (see `apps-script/SETUP.md`); nothing goes to any other server. Dictation uses the browser's own speech recognition (on iPhone, Apple dictation, which may process speech on Apple's servers). Gemini is not used yet; Settings only has a placeholder for its key, which is saved on the device and never in this code.
 
 ## Folder layout
 
@@ -32,8 +32,8 @@ All logs stay **on the device** (browser storage). Recordings stay on the device
 | `check.html` | Device check page: what this phone/browser supports |
 | `tests/` | Automated tests (open `/tests/`) |
 | `tools/` | Local server and test runner for Windows |
-
-Added in a later step: `js/backup/` (Google Drive backup).
+| `js/backup/` | Google Drive backup: `backup.js` (what to send, when, retries, status), `apps-script-provider.js` (the only file that knows about Apps Script), `rows.js` (sheet rows, file names, day files), `password.js` |
+| `apps-script/` | `Code.gs`, the script you paste into your Google account, and `SETUP.md`, how to set it up |
 
 ## Editing
 There are no build tools. Edit any file, including from the GitHub website or app on a phone, commit, and GitHub Pages republishes in about a minute.

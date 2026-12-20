@@ -144,7 +144,7 @@ async function backupNow() {
   T.backupMessage = '';
   const r = await backup.syncNow();
   await refresh();
-  T.backupMessage = r && r.ok ? 'Backed up.' : '';
+  if (r && r.ok) T.backupMessage = r.sent ? `Backed up ${r.sent} item${r.sent === 1 ? '' : 's'}.` : 'Everything is already backed up.';
 }
 
 // ---------- taps ----------------------------------------------------------
@@ -203,12 +203,12 @@ function drawBackup() {
     return `
       <p class="hint">Not set up yet. Everything stays on this phone until you connect your Google Drive.</p>
       <ol class="setup-steps">
-        <li>Password for the script (put it in the script, step 2):
-          <div class="key-row">
-            <input id="backup-password" class="text-input mono" type="text" readonly value="${esc(T.draftPassword)}" aria-label="Backup password">
+        <li>Password (you'll type it into the script in step 2):
+          <p id="backup-password" class="pw mono" aria-label="Backup password">${esc(T.draftPassword)}</p>
+          <div class="actions row pw-actions">
             <button type="button" class="btn" data-action="pw-copy">Copy</button>
+            <button type="button" class="link-btn small" data-action="pw-new">Make a new password</button>
           </div>
-          <button type="button" class="link-btn small" data-action="pw-new">Make a new password</button>
         </li>
         <li>Set up the script in your Google account (about 10 minutes, easiest on a computer):
           <a href="${SETUP_GUIDE_URL}" target="_blank" rel="noopener">open the setup guide</a>.</li>

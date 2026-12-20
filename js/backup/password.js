@@ -1,7 +1,8 @@
 /* =========================================================================
    password.js — makes the backup password: 6 random common words,
    e.g. "maple-river-cloud-seven-anchor-tulip". Easy to type into the
-   script on a computer, hard to guess (256^6 ≈ 2.8 × 10^14 combinations).
+   script on a computer, hard to guess (314 words → 314^6 ≈ 9.6 × 10^14
+   combinations).
    ========================================================================= */
 
 const WORDS = (
@@ -28,9 +29,13 @@ const WORDS = (
 ).split(' ');
 
 export function generatePassword(words = 6) {
-  const pick = new Uint32Array(words);
-  crypto.getRandomValues(pick);
-  return [...pick].map((n) => WORDS[n % WORDS.length]).join('-');
+  const out = [];
+  const limit = Math.floor(0x100000000 / WORDS.length) * WORDS.length; // avoids bias
+  while (out.length < words) {
+    const [n] = crypto.getRandomValues(new Uint32Array(1));
+    if (n < limit) out.push(WORDS[n % WORDS.length]);
+  }
+  return out.join('-');
 }
 
 export const WORD_COUNT = WORDS.length;
