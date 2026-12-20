@@ -19,7 +19,7 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 |---|------|--------|
 | 0 | Foundations (platform, hosting, storage, privacy) | Decided |
 | 1 | Category definitions & value scales | Decided |
-| 2 | App skeleton + hosting, opens on phone | Built; 26/26 automated tests pass locally and live. Owner phone check pending |
+| 2 | App skeleton + hosting, opens on phone | **Done** (owner accepted; 29 automated tests pass) |
 | 3 | Logging: category selections + optional voice note, auto timestamp, override, edit/delete | – |
 | 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
 | 5 | "Missing info" prompts at log time | – |
@@ -90,6 +90,21 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 - **Back** button to return to the previous question.
 - **"All questions" view**: every question on one pane, to review/change answers.
 - **Medication time**: tappable time values shown on screen, never a dropdown.
+
+## Step 3 decisions (logging)
+Step 3 is split: **3a** tap-based question flow saved on device · **3b** voice notes · **3c** Google Drive backup.
+
+- **Up to 4 questions per screen** (consistent). Follow-ups (sleep hours, symptoms, wear-off time) appear inline under their question and don't count toward the 4. Autistic traits = 6 questions → screens of 4 + 2. Screen auto-advances when every question on it is answered or skipped. Footer: ‹ Back (previous screen) · Next › (moves on; unanswered count as skipped).
+- **Evening** (wear-off, autistic traits) starts at 6 PM, or 8 hours after the logged medication time if earlier. 6 PM default will be changeable in Settings.
+- Medication "Not taken today" → wear-off not asked that day.
+- Wear-off "Not yet" does not count as captured; it is asked again later.
+- **Skip** (per question): the question keeps coming back every time questions are shown that day, always **at the end**. **Not today** (per question): not asked again that day.
+- "All done for now" screen: **Check in again** (re-asks the anytime questions as new timeline readings) and **Answer skipped (N)**.
+- **All view**: every question on one pane, showing the latest answer; tapping a different value **corrects** it, tapping the selected value removes it.
+- Physical symptoms: multi-select with Done; only asked if physical ≠ None.
+- Sleep hours: ≤4 · 5 · 6 · 7 · 8 · 9+. Wear-off time: hour tiles 12 PM–11 PM, with option to show other hours.
+- Change entry time: tap the time → Day (Yesterday · Today · Tomorrow · Other date) → hour tiles → :00 :15 :30 :45. Applies to the current check-in.
+- Tapping a selected answer again removes it. Whole entries are deleted from the Calendar (Step 6).
 
 ## Voice decisions
 - Raw audio recordings kept on the device (test-bed data), with a setting to delete old recordings.

@@ -84,6 +84,80 @@ html, body {
   padding: 20px;
 }
 
+/* ---- Buttons ---- */
+button { font: inherit; color: inherit; }
+.btn {
+  min-height: var(--tap);
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.link-btn {
+  background: none; border: none; padding: 8px 4px;
+  color: var(--accent); cursor: pointer; font-size: 16px;
+}
+.link-btn.small { font-size: 14px; color: var(--muted); padding: 6px 4px; min-height: 36px; }
+
+/* Date/time line under the heading: tap to change */
+.time-btn {
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  color: var(--muted); font-size: 15px;
+}
+
+/* ---- Questions ---- */
+.q { margin: 0 0 22px; }
+.q.followup { margin-top: -10px; padding-left: 14px; border-left: 2px solid var(--line); }
+.q-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.q-title { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
+.q.followup .q-title { font-size: 15px; font-weight: 500; color: var(--muted); }
+.q-skip { display: flex; gap: 6px; flex-shrink: 0; }
+.q-note { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.group-prompt { color: var(--muted); margin: 0 0 14px; }
+.mode-note { color: var(--accent); font-size: 14px; margin: -12px 0 16px; }
+.hint { color: var(--muted); font-size: 15px; }
+
+/* Answer chips (pill buttons) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 15px;
+  cursor: pointer;
+}
+.chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.chip.quiet { color: var(--muted); background: none; }
+.chip.done-chip { border-style: dashed; }
+
+/* Hour/minute tiles: even grid of 4 */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+.tiles .chip { border-radius: 10px; padding: 9px 4px; text-align: center; }
+.other-hours { padding-top: 8px; border-top: 1px dashed var(--line); }
+
+/* "Other date…" chip wraps a native date input */
+.date-chip { position: relative; display: inline-flex; align-items: center; }
+.date-chip input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+
+/* Back / Next bar under the questions */
+.pager { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.pager-count { color: var(--muted); font-size: 14px; }
+
+/* All done screen */
+.done { text-align: center; padding-top: 40px; }
+.done-title { font-size: 20px; font-weight: 600; }
+.actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+
+.error-box {
+  border: 1px solid #d9a0a0; background: #fbeeee; color: #8a1f1f;
+  border-radius: var(--radius); padding: 12px; margin-bottom: 16px;
+}
+
 /* ---- Bottom tab bar ---- */
 .tabbar {
   position: fixed;

@@ -38,8 +38,8 @@ export const CATEGORIES = [
     question: 'When did you take your medication?',
     type: 'hour',
     when: 'morning',
-    // Extra option shown next to the hour tiles
-    options: [{ id: 'skipped', label: 'Skipped (not taken)' }],
+    // Extra option shown after the hour tiles
+    options: [{ id: 'not_taken', label: 'Not taken today' }],
   },
   {
     id: 'sleep',
@@ -58,7 +58,6 @@ export const CATEGORIES = [
       id: 'sleep_hours',
       question: 'Roughly how many hours?',
       type: 'single',
-      // NOTE: tile values to be confirmed with owner in Step 3
       options: [
         { id: '4-', label: '≤4' }, { id: '5', label: '5' }, { id: '6', label: '6' },
         { id: '7', label: '7' }, { id: '8', label: '8' }, { id: '9+', label: '9+' },

@@ -11,6 +11,8 @@
    render(container), import it below, and add it to ROUTES.
    ========================================================================= */
 
+import { configureDb } from './storage/db.js';
+import { setClock } from './logic/time.js';
 import * as logScreen from './screens/log-screen.js';
 import * as calendarScreen from './screens/calendar-screen.js';
 import * as settingsScreen from './screens/settings-screen.js';
@@ -23,6 +25,23 @@ const ROUTES = {
 };
 
 const DEFAULT_ROUTE = 'log';
+
+// ---- Test mode --------------------------------------------------------
+// The automated tests open the app as index.html?db=test, which uses a
+// separate test database so real data is never touched. In test mode only,
+// &now=2026-12-20T10:00 fixes the clock (to test morning/evening behaviour).
+const params = new URLSearchParams(location.search);
+if (params.get('db') === 'test') {
+  configureDb('daytrace-test');
+  if (params.get('now')) {
+    const fixed = new Date(params.get('now')).getTime();
+    const started = Date.now();
+    setClock(() => new Date(fixed + (Date.now() - started)));
+  }
+}
+
+// Ask the phone to keep our data permanently (not clear it when space is low)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 function currentRoute() {
   const name = location.hash.replace('#', '');

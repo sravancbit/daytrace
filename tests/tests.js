@@ -1,64 +1,24 @@
 /* =========================================================================
    tests.js — automated checks for DayTrace.
 
-   Each test is { id, name, run }. run() returns nothing on success, or
-   throws an Error describing what is wrong. Add new tests at the bottom
-   of the TESTS list as features are built.
+   This file holds the Step 2 tests (skeleton, layout, config) and the
+   runner. Later steps have their own files (step3-*.tests.js), imported
+   below. Each test is { name, run }: run() throws an Error if something
+   is wrong.
    ========================================================================= */
 
 import { CATEGORIES } from '../js/config/categories.js';
 import { APP_CONFIG } from '../js/config/app-config.js';
+import {
+  frame, sleep, assert, appErrors, doc, screenTitle, activeTabs, loadApp, clickTab, fetchOk,
+} from './helpers.js';
+import { STEP3_LOGIC_TESTS } from './step3-logic.tests.js';
+import { STEP3_STORAGE_TESTS } from './step3-storage.tests.js';
+import { STEP3_UI_TESTS } from './step3-ui.tests.js';
 
-const APP_URL = '../index.html';
-const frame = document.getElementById('app');
+// ---------- Step 2 tests --------------------------------------------------
 
-// ---------- helpers -------------------------------------------------------
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
-}
-
-// JS errors raised inside the app frame are collected here
-let appErrors = [];
-
-// Load the app in the iframe at a given hash and wait until it has drawn
-async function loadApp(hash = '') {
-  appErrors = [];
-  await new Promise((resolve) => {
-    frame.onload = resolve;
-    frame.src = `${APP_URL}?t=${Date.now()}${hash}`;
-  });
-  const win = frame.contentWindow;
-  win.addEventListener('error', (e) => appErrors.push(e.message));
-  win.addEventListener('unhandledrejection', (e) => appErrors.push(String(e.reason)));
-  // Modules load after onload in some browsers; wait for the screen to fill
-  for (let i = 0; i < 40; i++) {
-    if (doc().querySelector('#screen')?.children.length) break;
-    await sleep(50);
-  }
-  return win;
-}
-
-const doc = () => frame.contentDocument;
-const screenTitle = () => doc().querySelector('#screen h1')?.textContent.trim();
-const activeTabs = () => [...doc().querySelectorAll('.tab.active')].map((t) => t.dataset.route);
-
-async function clickTab(route) {
-  doc().querySelector(`.tab[data-route="${route}"]`).click();
-  await sleep(150);
-}
-
-async function fetchOk(path) {
-  const res = await fetch(path, { cache: 'no-store' });
-  assert(res.ok, `${path} → HTTP ${res.status}`);
-  return res;
-}
-
-// ---------- tests ---------------------------------------------------------
-
-const TESTS = [
+const STEP2_TESTS = [
   // --- Loading & navigation ---
   {
     name: 'App opens straight onto the Log screen ("Today"), no start screen',
@@ -72,9 +32,9 @@ const TESTS = [
     name: 'Log screen shows today\'s date',
     run: async () => {
       await loadApp();
+      // Test mode fixes the clock at 20 Dec 2026, 10:00
       const sub = doc().querySelector('.screen-header .sub')?.textContent || '';
-      const day = String(new Date().getDate());
-      assert(sub.includes(day), `header date "${sub}" does not contain day ${day}`);
+      assert(sub.includes('20') && sub.includes('10:00'), `header "${sub}" should show 20 Dec and 10:00`);
     },
   },
   {
@@ -266,7 +226,9 @@ const TESTS = [
     run: async () => {
       const files = ['../index.html', '../css/styles.css', '../js/boot-check.js', '../js/app.js', '../js/config/categories.js',
         '../js/config/app-config.js', '../js/screens/log-screen.js', '../js/screens/calendar-screen.js',
-        '../js/screens/settings-screen.js', '../manifest.json', '../icons/icon-180.png'];
+        '../js/screens/settings-screen.js', '../js/storage/db.js', '../js/storage/repository.js',
+        '../js/logic/time.js', '../js/logic/questions.js', '../js/ui/question-view.js', '../js/ui/time-picker.js',
+        '../manifest.json', '../icons/icon-180.png'];
       for (const f of files) await fetchOk(f);
     },
   },
@@ -354,7 +316,7 @@ const TESTS = [
       assert(get('physical').followUp.options.length === 13, 'physical should have 13 symptom tags');
       assert(get('autistic_traits').items.length === 6, 'autistic traits should have 6 items');
       assert(get('starting_tasks').options.map((o) => o.id).join() === '1,2,3,4,5', 'starting tasks 1–5');
-      assert(get('medication').options.some((o) => o.id === 'skipped'), 'medication needs Skipped option');
+      assert(get('medication').options.some((o) => o.id === 'not_taken'), 'medication needs "Not taken today" option');
       assert(get('wear_off').when === 'evening' && get('autistic_traits').when === 'evening', 'wear-off/traits must be evening');
       assert(get('medication').when === 'morning' && get('sleep').when === 'morning', 'medication/sleep must be morning');
     },
@@ -370,12 +332,19 @@ const TESTS = [
 
 // ---------- runner --------------------------------------------------------
 
+const TESTS = [
+  ...STEP2_TESTS.map((t) => ({ ...t, name: `[2] ${t.name}` })),
+  ...STEP3_LOGIC_TESTS.map((t) => ({ ...t, name: `[3a logic] ${t.name}` })),
+  ...STEP3_STORAGE_TESTS.map((t) => ({ ...t, name: `[3a data] ${t.name}` })),
+  ...STEP3_UI_TESTS.map((t) => ({ ...t, name: `[3a screen] ${t.name}` })),
+];
+
 async function runAll() {
   const tbody = document.getElementById('results');
   let passed = 0;
   for (const [i, t] of TESTS.entries()) {
     let ok = true, detail = '';
-    try { await t.run(); } catch (e) { ok = false; detail = e.message; }
+    try { await t.run(); } catch (e) { ok = false; detail = String(e.message).replace(/[<>&]/g, ' '); }
     if (ok) passed++;
     tbody.insertAdjacentHTML('beforeend',
       `<tr><td>${i + 1}</td><td>${t.name}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</td><td>${detail}</td></tr>`);
