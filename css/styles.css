@@ -92,6 +92,9 @@ html, body {
   justify-content: space-around;
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
+  /* On wide screens keep the tabs within the same 560px column as the content */
+  padding-left: max(0px, calc((100% - 560px) / 2));
+  padding-right: max(0px, calc((100% - 560px) / 2));
   background: var(--bg);
   border-top: 1px solid var(--line);
 }

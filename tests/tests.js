@@ -191,6 +191,24 @@ const TESTS = [
     },
   },
   {
+    name: 'On a wide (desktop) screen the tabs stay within the centred content column',
+    run: async () => {
+      frame.style.width = '1400px';
+      try {
+        await loadApp();
+        await sleep(100);
+        const col = doc().querySelector('#screen').getBoundingClientRect();
+        for (const tab of doc().querySelectorAll('.tab')) {
+          const r = tab.getBoundingClientRect();
+          assert(r.left >= col.left - 1 && r.right <= col.right + 1,
+            `${tab.dataset.route} tab at ${Math.round(r.left)}–${Math.round(r.right)}px, column ${Math.round(col.left)}–${Math.round(col.right)}px`);
+        }
+      } finally {
+        frame.style.width = '';
+      }
+    },
+  },
+  {
     name: 'Screen content is not hidden behind the tab bar',
     run: async () => {
       await loadApp();
