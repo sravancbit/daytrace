@@ -19,7 +19,7 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 |---|------|--------|
 | 0 | Foundations (platform, hosting, storage, privacy) | Decided |
 | 1 | Category definitions & value scales | Decided |
-| 2 | App skeleton + hosting, opens on phone | Built, awaiting owner test on phone |
+| 2 | App skeleton + hosting, opens on phone | Built; 26/26 automated tests pass locally and live. Owner phone check pending |
 | 3 | Logging: category selections + optional voice note, auto timestamp, override, edit/delete | – |
 | 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
 | 5 | "Missing info" prompts at log time | – |
