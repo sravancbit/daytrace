@@ -92,6 +92,12 @@
 
     var testCount = 0; // tests run since this page was opened
     var keptStream = null; // test 4: microphone left open between tests
+    // Log leaving / returning to the app, and whether the kept microphone survived
+    document.addEventListener('visibilitychange', function () {
+      var tr = keptStream && keptStream.getAudioTracks()[0];
+      var mic = tr ? tr.readyState + (tr.muted ? ', muted' : '') : 'none open';
+      vtRow(document.hidden ? 'Left the app' : 'Came back to the app', new Date().toLocaleTimeString() + ' · kept microphone: ' + mic);
+    });
 
     function voiceTest(kind) {
       if (vt) return;
