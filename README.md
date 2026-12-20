@@ -7,7 +7,7 @@ It uses one-tap answers plus optional voice notes. It's a plain web app that ope
 - **Product decisions:** see [PROJECT_SPEC.md](PROJECT_SPEC.md)
 
 ## Privacy
-All logs stay **on the device** (browser storage). Nothing is sent to a server except voice audio sent to Gemini for transcription, and only when the built-in speech recognition fails or you ask for it. The Gemini key is entered in Settings and is never stored in this code.
+All logs stay **on the device** (browser storage). Recordings stay on the device. Dictation uses the browser's own speech recognition (on iPhone, Apple dictation, which may process speech on Apple's servers). Gemini is not used yet; Settings only has a placeholder for its key, which is saved on the device and never in this code.
 
 ## Folder layout
 
@@ -25,14 +25,15 @@ All logs stay **on the device** (browser storage). Nothing is sent to a server e
 | `js/logic/time.js` | Date/time helpers (local day, timezone-aware timestamps) |
 | `js/storage/db.js` | Low-level on-device database (IndexedDB) |
 | `js/storage/repository.js` | Saving/reading entries and answers (the data model) |
-| `js/ui/` | Drawing pieces: one question, the time picker, the day view (tile + cards) |
+| `js/ui/` | Drawing pieces: one question, the time picker, the day view (tile + cards), voice-note screens, audio playback |
+| `js/speech/voice-recorder.js` | Records a voice note and dictates it at the same time; keeps one microphone stream open (iPhone needs this) |
 | `js/navigation.js` | Moving between screens with an instruction (e.g. Calendar → Log for "Answer again") |
 | `js/boot-check.js` | Shows startup errors on screen instead of a blank page |
 | `check.html` | Device check page: what this phone/browser supports |
 | `tests/` | Automated tests (open `/tests/`) |
 | `tools/` | Local server and test runner for Windows |
 
-Added in later steps: `js/speech/` (speech-to-text) and `js/backup/` (Google Drive backup).
+Added in a later step: `js/backup/` (Google Drive backup).
 
 ## Editing
 There are no build tools. Edit any file, including from the GitHub website or app on a phone, commit, and GitHub Pages republishes in about a minute.

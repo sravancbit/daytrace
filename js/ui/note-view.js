@@ -60,9 +60,9 @@ export function renderNoteEditor(note, { playing = false, confirmDelete = false,
     <textarea id="note-text" class="note-text" data-note-text rows="6"
       placeholder="Type your note (or use the keyboard's mic)">${esc(note.text)}</textarea>
     <p class="hint">Saved automatically.</p>
-    <div class="actions row">
+    <div class="note-tools">
       ${renderPlayButton(note.audio_id, playing)}
-      <button type="button" class="btn danger" data-action="note-delete">Delete</button>
+      <button type="button" class="link-btn note-delete" data-action="note-delete">Delete note</button>
     </div>
     <div class="actions"><button type="button" class="btn primary" data-action="note-done">Done</button></div>`;
 }

@@ -252,6 +252,8 @@ a.btn { display: inline-flex; align-items: center; color: inherit; text-decorati
 .note-text:focus, .text-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .note-body { margin: 8px 0 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-card { border-left: 4px solid var(--line); }
+.note-tools { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.note-tools .note-delete { margin-left: auto; color: var(--danger); font-size: 15px; }
 .card-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .card-actions .card-edit { margin-top: 0; }
 .notice { background: var(--accent-soft); border-radius: var(--radius); padding: 10px 12px; font-size: 15px; }

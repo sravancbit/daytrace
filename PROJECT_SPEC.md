@@ -21,7 +21,7 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 | 1 | Category definitions & value scales | Decided |
 | 2 | App skeleton + hosting, opens on phone | **Done** (owner accepted; 29 automated tests pass) |
 | 3a | Tap-based question flow saved on device | Built; tests pass locally and live. Owner phone test pending |
-| 3b | Voice notes (Apple speech → keyboard dictation → Gemini), audio kept | – |
+| 3b | Voice notes (Apple speech → keyboard dictation → Gemini), audio kept | Built (🎤, note cards, delete old recordings, Gemini key placeholder); 126 automated tests pass. Owner phone test pending |
 | 3c | Automatic Google Drive backup (Apps Script → Sheet + audio folder) | – |
 | 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
 | 5 | "Missing info" prompts at log time | – |
