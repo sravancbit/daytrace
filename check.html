@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DayTrace – device check</title>
+  <style>
+    body { font: 16px/1.45 -apple-system, "Segoe UI", sans-serif; margin: 16px; background: #fff; color: #222; }
+    h1 { font-size: 20px; }
+    table { border-collapse: collapse; width: 100%; }
+    td { border-bottom: 1px solid #ddd; padding: 8px 4px; vertical-align: top; word-break: break-word; }
+    td:first-child { width: 45%; color: #555; }
+    .ok { color: #2e7d32; } .bad { color: #c62828; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <!--
+    Device check: a dependency-free page that reports what this browser
+    supports. Used to diagnose problems on phones (no console available).
+    Written in old-style JavaScript so it runs on any browser.
+  -->
+  <h1>DayTrace – device check</h1>
+  <p>If you can read this, the site is reachable. Screenshot the table below.</p>
+  <table id="t"></table>
+
+  <script>
+    var rows = [];
+    function add(name, value, good) {
+      rows.push('<tr><td>' + name + '</td><td class="' + (good === undefined ? '' : (good ? 'ok' : 'bad')) + '">' + value + '</td></tr>');
+      document.getElementById('t').innerHTML = rows.join('');
+    }
+    var ua = navigator.userAgent;
+    var ios = ua.match(/OS (\d+)_(\d+)/);
+    add('Browser', ua);
+    add('iOS version', ios ? ios[1] + '.' + ios[2] : 'not iOS');
+    add('Opened from home-screen icon', (navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'yes' : 'no');
+    add('Secure (HTTPS)', window.isSecureContext ? 'yes' : 'NO', window.isSecureContext);
+    add('Modern JavaScript (modules)', 'noModule' in document.createElement('script') ? 'yes' : 'NO', 'noModule' in document.createElement('script'));
+    add('Dark mode on', matchMedia('(prefers-color-scheme: dark)').matches ? 'yes' : 'no');
+    var ls = false; try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); ls = true; } catch (e) {}
+    add('Local storage', ls ? 'yes' : 'NO (Private Browsing?)', ls);
+    add('Device database (IndexedDB)', window.indexedDB ? 'yes' : 'NO', !!window.indexedDB);
+    var sr = window.SpeechRecognition || window.webkitSpeechRecognition;
+    add('Speech recognition (Step 3)', sr ? 'yes' : 'NO', !!sr);
+    add('Microphone access API (Step 3)', navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'yes' : 'NO', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+    add('Audio recording (Step 3)', window.MediaRecorder ? 'yes' : 'NO', !!window.MediaRecorder);
+    add('Persistent storage request', navigator.storage && navigator.storage.persist ? 'yes' : 'no', !!(navigator.storage && navigator.storage.persist));
+
+    // Can this browser load and run the app's main script?
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.textContent = "import('./js/config/categories.js').then(function(m){window._modOk=m.CATEGORIES.length}).catch(function(e){window._modErr=String(e)})";
+    document.body.appendChild(s);
+    setTimeout(function () {
+      if (window._modOk) add('App code loads', 'yes (' + window._modOk + ' categories)', true);
+      else add('App code loads', 'NO ' + (window._modErr || '(no response)'), false);
+      add('Checked at', new Date().toString());
+    }, 2500);
+  </script>
+</body>
+</html>

@@ -46,3 +46,6 @@ function showScreen() {
 
 window.addEventListener('hashchange', showScreen);
 showScreen();
+
+// Tells js/boot-check.js that startup succeeded
+document.body.setAttribute('data-app-started', '');

@@ -17,10 +17,21 @@
   <meta name="theme-color" content="#1B1C1E" media="(prefers-color-scheme: dark)">
 
   <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Shows startup errors on screen (phones have no console). Must load first. -->
+  <script src="js/boot-check.js"></script>
 </head>
 <body>
-  <!-- The current screen (Log, Calendar or Settings) is drawn inside <main> by js/app.js -->
-  <main id="screen"></main>
+  <!-- The current screen (Log, Calendar or Settings) is drawn inside <main> by js/app.js.
+       "Loading…" stays visible only if the app fails to start. -->
+  <main id="screen"><p class="placeholder">Loading DayTrace…</p></main>
+
+  <!-- Shown only on browsers too old to run the app -->
+  <script nomodule>
+    document.getElementById('screen').innerHTML =
+      '<p class="placeholder">This browser is too old to run DayTrace. Please update iOS / your browser.</p>';
+  </script>
+  <noscript><p class="placeholder">DayTrace needs JavaScript turned on.</p></noscript>
 
   <!-- Bottom tab bar. data-route must match a route name in js/app.js -->
   <nav class="tabbar" aria-label="Main">

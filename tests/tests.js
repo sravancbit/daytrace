@@ -86,6 +86,23 @@ const TESTS = [
     },
   },
   {
+    name: 'Startup completes: "Loading…" replaced, no error box shown',
+    run: async () => {
+      await loadApp();
+      await sleep(300);
+      assert(doc().body.hasAttribute('data-app-started'), 'startup marker missing');
+      assert(!doc().getElementById('boot-error'), `error box: ${doc().getElementById('boot-error')?.textContent}`);
+      assert(!doc().querySelector('#screen').textContent.includes('Loading DayTrace'), 'still showing Loading…');
+    },
+  },
+  {
+    name: 'Device check page (check.html) loads and runs',
+    run: async () => {
+      const html = await (await fetchOk('../check.html')).text();
+      assert(html.includes('device check'), 'check.html content unexpected');
+    },
+  },
+  {
     name: 'Deep link #calendar opens Calendar',
     run: async () => {
       await loadApp('#calendar');
@@ -229,7 +246,7 @@ const TESTS = [
   {
     name: 'Every file the page uses loads (exact-case paths, as GitHub Pages requires)',
     run: async () => {
-      const files = ['../index.html', '../css/styles.css', '../js/app.js', '../js/config/categories.js',
+      const files = ['../index.html', '../css/styles.css', '../js/boot-check.js', '../js/app.js', '../js/config/categories.js',
         '../js/config/app-config.js', '../js/screens/log-screen.js', '../js/screens/calendar-screen.js',
         '../js/screens/settings-screen.js', '../manifest.json', '../icons/icon-180.png'];
       for (const f of files) await fetchOk(f);
