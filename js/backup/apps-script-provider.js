@@ -9,6 +9,7 @@
      upsert(rows)                   rows: [{ store, row }]
      uploadAudio({ note_id, day, file_name, mime, base64, description })
      writeDayFile(day, content)
+     saveReportFile(name, content)  → daytrace/reports/<name>
 
    Requests are sent as text/plain (no CORS preflight), which Apps Script
    web apps accept. In test mode the tests supply a stand-in instead of the
@@ -51,5 +52,6 @@ export function createAppsScriptProvider({ url, password }) {
     upsert: (rows) => call('upsert', { rows }),
     uploadAudio: (data) => call('audio', data),
     writeDayFile: (day, content) => call('dayfile', { day, content }),
+    saveReportFile: (name, content) => call('report', { name, content }),
   };
 }

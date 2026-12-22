@@ -9,6 +9,8 @@
          2026-12-20_day-log.json                that day's answers + notes
          2026-12-20_08-15-32_voice-note_a1b2c3.m4a   recordings
                                                   (Drive description = the note's text)
+       reports/                                 medication reports (DayTrace Report tab)
+         2027-01-01_19-30_doctor-sheet.html
 
    Setup: see apps-script/SETUP.md. Fill in the two values in CONFIG,
    then Deploy → New deployment → Web app (Execute as: Me; Who has
@@ -27,7 +29,7 @@ var CONFIG = {
   SHEET_NAME: 'DayTrace data',
 };
 
-var SCRIPT_VERSION = 1;
+var SCRIPT_VERSION = 2; // 2: reports folder
 
 // Sheet tabs and their columns (new columns may be added at the end later)
 var TABS = {
@@ -75,6 +77,7 @@ function doPost(e) {
       case 'upsert': return reply({ ok: true, saved: upsertRows(req.rows || []) });
       case 'audio': return reply(saveAudio(req));
       case 'dayfile': return reply(saveDayFile(req.day, req.content));
+      case 'report': return reply(saveReportFile(req.name, req.content));
       default: return reply({ ok: false, error: 'Unknown action' });
     }
   } catch (err) {
@@ -240,4 +243,20 @@ function saveDayFile(day, content) {
   if (file) file.setContent(content);
   else file = folder.createFile(name, content, 'application/json');
   return { ok: true, fileId: file.getId() };
+}
+
+/**
+ * Writes (or rewrites) a report file in daytrace/reports/, e.g.
+ * 2027-01-01_19-30_doctor-sheet.html. The name is checked so nothing can
+ * be written anywhere else.
+ */
+function saveReportFile(name, content) {
+  var m = /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}_[a-z-]+\.(html|json|txt)$/.exec(name || '');
+  if (!m) throw new Error('Bad report file name');
+  var types = { html: 'text/html', json: 'application/json', txt: 'text/plain' };
+  var folder = childFolder(rootFolder(), 'reports');
+  var file = fileInFolder(folder, name);
+  if (file) file.setContent(String(content || ''));
+  else file = folder.createFile(name, String(content || ''), types[m[1]]);
+  return { ok: true, fileId: file.getId(), url: file.getUrl() };
 }

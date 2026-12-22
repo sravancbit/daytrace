@@ -75,6 +75,16 @@ export async function disconnect() {
   await db.clear('backup');
 }
 
+/**
+ * Save one report file to Drive (daytrace/reports/<name>).
+ * Throws if Settings → Backup isn't set up.
+ */
+export async function saveReportFile(name, content) {
+  const config = await getConfig();
+  if (!config.url || !config.password) throw new Error('Backup is not turned on (Settings → Backup)');
+  return providerFor(config).saveReportFile(name, content);
+}
+
 // ---------- bookkeeping ----------------------------------------------------
 
 /** Short fingerprint of a record (FNV-1a), to notice any change */

@@ -23,6 +23,7 @@ Sub-decisions of the pivot are pending (see Open questions). The build plan belo
 | 3a | Tap-based question flow saved on device | Built; tests pass locally and live. Owner phone test pending |
 | 3b | Voice notes (Apple speech → keyboard dictation → Gemini), audio kept | Built (🎤, note cards, delete old recordings, Gemini key placeholder); 126 automated tests pass. Owner phone test pending |
 | 3c | Automatic Google Drive backup (Apps Script → Sheet + date-wise folders) | Built; 148 automated tests pass (real script run against a fake Drive). Owner setup + phone test pending |
+| R | Medication report (Report tab: doctor sheet, my analysis, copy/paste AI, Drive copy) | Built; 167 automated tests pass. Dry run on owner data 26 Dec; final run 1 Jan evening |
 | 4 | ~~AI categorization of logs~~ (likely dropped from MVP1 by pivot) | – |
 | 5 | "Missing info" prompts at log time | – |
 | 6 | Calendar view retrieval | Built (Daily tile + repeatable cards, edit / re-time / delete); 105 automated tests pass. Owner phone test pending |
@@ -204,6 +205,33 @@ Two kinds of questions:
 7. Settings shows "Last backed up … · N waiting" + "Back up now"; the Log screen warns only if backup has failed for more than a day.
 8. Restore from Drive: not in 3c (later Settings/export step).
 - ⚠️ **REVISIT LATER (owner request):** Apps Script is per-user. When real login / multi-user arrives, replace it with in-app Google sign-in or a proper backend.
+
+## Medication report (first run: evening of 1 Jan) — owner decisions
+Personal health details (the owner's questions, what was noticed) are entered in the app only and NEVER written into this public repo.
+
+Two outputs from one run:
+1. **Doctor talking points**: bullet points only (no prose), English, short enough to cover in **10–15 minutes at most**. **No medication details in the header** (too private to share): only the period and the number of days logged.
+2. **Self-analysis baseline**: per-question day strips, time-of-day patterns, data completeness; saved as a snapshot (vacation fortnight) for comparison with later weeks.
+
+Doctor talking points order (owner):
+1. **How it helped first**: task initiation and other positive effects that held up.
+2. **Stimming / autistic traits**: concerns listed first in this section.
+3. **Wear-off**: what happens when the medication wears off, as its own section.
+4. **Physical effects**: sleep, appetite, symptoms.
+5. Notes are **merged into sections 1 and 2** wherever they relate ("earlier X, now Y"); only notes that fit nowhere get a short "Also noticed" list.
+6. **Questions for the doctor**: the owner's own questions (typed into the app) plus any questions or worries found in the notes; the owner rechecks on 1 Jan that each is still valid.
+
+Rules:
+- Numbers and trend labels come from fixed rules in the app (Steady–good, Steady–concern, Improving, Worsening, No significant change); unchanged items get one line, "no significant deviation".
+- **Before-medication comparison = option (b)**: the answers themselves already compare against before medication (e.g. "More than usual"); "Usual" counts as no change. The first days are NOT a baseline (the effect starts on day 1).
+- **Fewer than 4 days of data is never silently dropped**: if what was logged is pronounced (e.g. strong/adverse answers), it goes to a "Check before leaving out" list for the owner to decide.
+- **AI = manual copy/paste (owner choice, no API key)**: the app builds the exact prompt plus data; the owner pastes it into the Gemini or Claude app, then pastes the reply back. If no reply is pasted, the report still works without AI (notes listed by date).
+- Output = **(a)** report page in the app, saved as PDF via the share sheet, plus a copy in Drive `daytrace/reports/`.
+- Built-in rules for the owner to confirm at the dry run (all in `js/config/report-config.js`):
+  - Days logged as "Not taken today" are left out of the trends; they are listed in My analysis.
+  - The following are always listed with their dates, however rare: meltdown or shutdown, wear-off crash, "Strong" physical effects, "Couldn't start", sleep "Very poor", tearful.
+  - Without an AI reply, notes go under a section by keywords; questions are sentences ending in "?".
+- Schedule: **dry run on 26 Dec** with the first week of data; final run on the evening of 1 Jan (data up to and including 1 Jan); appointment on 2 Jan.
 
 ## Testing targets
 - Windows desktop (Chrome/Edge) and iOS.

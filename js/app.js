@@ -17,12 +17,14 @@ import { setClock } from './logic/time.js';
 import { startAutoBackup } from './backup/backup.js';
 import * as logScreen from './screens/log-screen.js';
 import * as calendarScreen from './screens/calendar-screen.js';
+import * as reportScreen from './screens/report-screen.js';
 import * as settingsScreen from './screens/settings-screen.js';
 
 // Route name (the part after "#") → screen module
 const ROUTES = {
   log: logScreen,
   calendar: calendarScreen,
+  report: reportScreen,
   settings: settingsScreen,
 };
 

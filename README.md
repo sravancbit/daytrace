@@ -7,7 +7,7 @@ It uses one-tap answers plus optional voice notes. It's a plain web app that ope
 - **Product decisions:** see [PROJECT_SPEC.md](PROJECT_SPEC.md)
 
 ## Privacy
-Everything is saved **on the device** first (browser storage). If backup is set up (Settings), it is copied to **your own Google Drive** through a script in your Google account (see `apps-script/SETUP.md`); nothing goes to any other server. Dictation uses the browser's own speech recognition (on iPhone, Apple dictation, which may process speech on Apple's servers). Gemini is not used yet; Settings only has a placeholder for its key, which is saved on the device and never in this code.
+Everything is saved **on the device** first (browser storage). If backup is set up (Settings), it is copied to **your own Google Drive** through a script in your Google account (see `apps-script/SETUP.md`); nothing goes to any other server. Dictation uses the browser's own speech recognition (on iPhone, Apple dictation, which may process speech on Apple's servers). Gemini is not used yet; Settings only has a placeholder for its key, which is saved on the device and never in this code. The Report tab's optional AI step is copy and paste: nothing is sent unless you paste it into an AI app yourself.
 
 ## Folder layout
 
@@ -19,7 +19,9 @@ Everything is saved **on the device** first (browser storage). If backup is set 
 | `js/app.js` | Starts the app and switches screens |
 | `js/config/categories.js` | **Every question and answer option. Edit here to change what is asked** |
 | `js/config/app-config.js` | App-wide numbers (grouping window, medication hours) |
-| `js/screens/` | One file per screen: Log, Calendar, Settings |
+| `js/config/report-config.js` | **Every rule of the medication report**: thresholds, which question goes in which section, wording, section order |
+| `js/report/` | The report: `analysis.js` (trend per question), `doctor-sheet.js` (talking points), `ai-prompt.js` (copy/paste AI request and reading the reply), `report-data.js` (loading days, saved state) |
+| `js/screens/` | One file per screen: Log, Calendar, Report, Settings |
 | `js/logic/questions.js` | **Which questions are asked, when, and in what order** (evening rule, skips, follow-ups) |
 | `js/logic/day-view.js` | What a day looks like: Daily tile, one card per answer time, concerns (adverse), not captured, editor lists |
 | `js/logic/time.js` | Date/time helpers (local day, timezone-aware timestamps) |

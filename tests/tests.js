@@ -18,6 +18,7 @@ import { STEP3_UI_TESTS } from './step3-ui.tests.js';
 import { STEP6_TESTS } from './step6-calendar.tests.js';
 import { STEP3B_TESTS } from './step3b-voice.tests.js';
 import { STEP3C_TESTS } from './step3c-backup.tests.js';
+import { REPORT_TESTS } from './report.tests.js';
 
 // ---------- Step 2 tests --------------------------------------------------
 
@@ -92,7 +93,7 @@ const STEP2_TESTS = [
     name: 'Tapping each tab shows its screen; exactly one tab is highlighted',
     run: async () => {
       await loadApp();
-      const expected = { calendar: 'Calendar', settings: 'Settings', log: 'Today' };
+      const expected = { calendar: 'Calendar', report: 'Report', settings: 'Settings', log: 'Today' };
       for (const [route, title] of Object.entries(expected)) {
         await clickTab(route);
         assert(screenTitle() === title, `after tapping ${route}, title was "${screenTitle()}"`);
@@ -235,6 +236,8 @@ const STEP2_TESTS = [
         '../js/speech/voice-recorder.js', '../js/ui/note-view.js', '../js/ui/audio-player.js', '../check.html',
         '../js/backup/backup.js', '../js/backup/apps-script-provider.js', '../js/backup/rows.js', '../js/backup/password.js',
         '../apps-script/Code.gs', '../apps-script/SETUP.md',
+        '../js/config/report-config.js', '../js/report/analysis.js', '../js/report/doctor-sheet.js', '../js/report/ai-prompt.js',
+        '../js/report/report-data.js', '../js/ui/report-view.js', '../js/screens/report-screen.js',
         '../manifest.json', '../icons/icon-180.png'];
       for (const f of files) await fetchOk(f);
     },
@@ -347,6 +350,7 @@ const TESTS = [
   ...STEP6_TESTS.map((t) => ({ ...t, name: `[6 calendar] ${t.name}` })),
   ...STEP3B_TESTS.map((t) => ({ ...t, name: `[3b voice] ${t.name}` })),
   ...STEP3C_TESTS.map((t) => ({ ...t, name: `[3c backup] ${t.name}` })),
+  ...REPORT_TESTS.map((t) => ({ ...t, name: `[report] ${t.name}` })),
 ];
 
 async function runAll() {
