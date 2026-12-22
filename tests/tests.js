@@ -342,7 +342,10 @@ const STEP2_TESTS = [
 
 // ---------- runner --------------------------------------------------------
 
-const TESTS = [
+// ?grep=text runs only tests whose name contains it (case-insensitive), e.g. /tests/?grep=[report]
+const GREP = (new URLSearchParams(location.search).get('grep') || '').toLowerCase();
+
+const ALL_TESTS = [
   ...STEP2_TESTS.map((t) => ({ ...t, name: `[2] ${t.name}` })),
   ...STEP3_LOGIC_TESTS.map((t) => ({ ...t, name: `[3a logic] ${t.name}` })),
   ...STEP3_STORAGE_TESTS.map((t) => ({ ...t, name: `[3a data] ${t.name}` })),
@@ -352,6 +355,8 @@ const TESTS = [
   ...STEP3C_TESTS.map((t) => ({ ...t, name: `[3c backup] ${t.name}` })),
   ...REPORT_TESTS.map((t) => ({ ...t, name: `[report] ${t.name}` })),
 ];
+
+const TESTS = ALL_TESTS.filter((t) => t.name.toLowerCase().includes(GREP));
 
 async function runAll() {
   const tbody = document.getElementById('results');
